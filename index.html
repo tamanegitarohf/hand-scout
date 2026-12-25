@@ -1,0 +1,1217 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>ハンドボール スカウティング</title>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="スカウティング">
+<meta name="theme-color" content="#0b3d6e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="claude:search" content="ハンドボールの試合を分析するスカウティング記録アプリ。コートの位置と背番号をタップしてシュートやターンオーバーを記録し、試合後にチームの特徴をまとめたレポートをPDFで保存する。iPadで使うタッチ操作向けの記録ツール。">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;font-family:-apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;background:#eef2f7;color:#1b2733;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.view{display:none;height:100vh;height:100dvh;flex-direction:column}
+.view.on{display:flex}
+button{font-family:inherit;cursor:pointer}
+.top{display:flex;align-items:center;gap:8px;padding:max(8px,env(safe-area-inset-top)) 12px 8px;background:#0b3d6e;color:#fff;flex-wrap:wrap}
+.top h1{font-size:18px;margin:0;flex:1;min-width:160px}
+.top .score{font-size:15px;opacity:.95}
+.tb{background:#ffffff22;color:#fff;border:1px solid #ffffff66;border-radius:10px;padding:10px 14px;font-size:16px}
+.tb.hot{background:#f08c00;border-color:#f08c00;font-weight:700}
+/* home */
+.home{padding:16px;overflow:auto;max-width:900px;margin:0 auto;width:100%}
+.card{background:#fff;border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 1px 4px #0001}
+.card h2{margin:0 0 10px;font-size:18px}
+.card label{display:block;font-size:14px;color:#556;margin:8px 0 4px}
+.card input{width:100%;font-size:18px;padding:10px;border:1px solid #bcc8d6;border-radius:8px;-webkit-user-select:text;user-select:text}
+.big{background:#0b3d6e;color:#fff;border:0;border-radius:12px;padding:14px 20px;font-size:18px;font-weight:700;margin-top:12px}
+.mrow{display:flex;gap:8px;align-items:center;padding:10px 0;border-top:1px solid #e3e8ee;flex-wrap:wrap}
+.mrow .nm{flex:1;min-width:200px}.mrow .nm b{font-size:17px}.mrow .nm div{font-size:13px;color:#667}
+.sm{border:1px solid #b5c1d0;background:#fff;border-radius:8px;padding:9px 12px;font-size:15px}
+.sm.red{color:#c0392b;border-color:#e3a79f}
+.warn{background:#fff3cd;border:1px solid #e6c860;padding:10px;border-radius:8px;font-size:14px;margin-bottom:12px}
+/* scout */
+.main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 410px;gap:10px;padding:10px;min-height:0}
+.courtbox{background:#fff;border-radius:14px;display:flex;align-items:center;justify-content:center;min-height:0;padding:6px;position:relative}
+.courtbox svg{width:100%;height:100%;touch-action:none}
+.panel{overflow:auto;display:flex;flex-direction:column;gap:8px;min-height:0;padding-bottom:20px}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;min-height:48px;font-size:17px;border:2px solid #b5c1d0;background:#fff;border-radius:10px;font-weight:600}
+.seg button.on{background:#0b3d6e;border-color:#0b3d6e;color:#fff}
+.modeseg button{min-height:80px;font-size:30px;font-weight:800;border-width:5px;line-height:1.15;border-radius:14px}
+.modeseg button.mA{border-color:#d9534f;color:#d9534f}.modeseg button.mD{border-color:#1f6fd1;color:#1f6fd1}
+.modeseg button.mA.on{background:#d9534f;color:#fff}.modeseg button.mD.on{background:#1f6fd1;border-color:#1f6fd1;color:#fff}
+.modeseg button small{display:block;font-size:14px;font-weight:700;margin-top:2px}
+#scout[data-mode=A] .top{background:#8f2f2f}
+.courtbox{border:6px solid transparent}
+#scout[data-mode=A] .courtbox{border-color:#d9534f}
+#scout[data-mode=D] .courtbox{border-color:#1f6fd1}
+.stick{position:sticky;top:0;z-index:5;background:#eef2f7;display:flex;flex-direction:column;gap:8px;padding-bottom:4px}
+.lab{font-size:12px;color:#667;margin:2px 2px -2px}
+.res{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.res button{min-height:50px;font-size:18px;font-weight:700;border-radius:10px;border:3px solid;background:#fff}
+.res button.on{color:#fff !important}
+.nums{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.ednums{grid-template-columns:repeat(8,1fr)}.ednums button{min-height:52px;font-size:20px}
+.nact{display:flex;gap:6px}.nact button{flex:1;min-height:44px;font-size:15px;font-weight:700;border:2px dashed #9fb0c4;background:#f4f6f9;border-radius:10px;color:#334}
+.nums button{min-height:64px;border:2px solid #9fb0c4;background:#fff;border-radius:10px;font-size:24px;font-weight:800;line-height:1;padding:2px}
+.nums button small{display:block;font-size:11px;font-weight:500;color:#667;margin-top:1px}
+.nums.rest button{min-height:44px;font-size:19px;background:#f4f6f9;border-color:#c5cdd8}
+.nums button.on{background:#f08c00;border-color:#f08c00;color:#fff}.nums button.on small{color:#fff}
+.status{background:#fff8e1;border:2px solid #f0c040;border-radius:10px;padding:5px 10px;font-size:14px;line-height:1.4;flex:1;min-height:48px;display:flex;align-items:center}
+.status span{display:inline-block}
+.strow{display:flex;gap:6px;align-items:stretch}
+.undo{min-width:104px;min-height:48px;border:2px solid #9fb0c4;background:#fff;border-radius:10px;font-size:16px;font-weight:700;color:#334}
+.seg.cmp{flex-wrap:wrap}.seg.cmp button{min-height:44px;font-size:15px;flex:1 1 30%}
+.ctog.cmp{min-height:44px;font-size:15px}
+.last{background:#fff;border-radius:10px;padding:8px 10px;font-size:14px}
+.cpop{position:fixed;inset:0;background:#000b;z-index:200;display:flex;align-items:center;justify-content:center;padding:10px}
+.cbox{background:#fff;border-radius:18px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;max-width:98vw;max-height:98vh}
+.chead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.chead b{font-size:22px;flex:1;min-width:200px}
+.cview{display:flex;gap:2px;padding:2px;border-radius:10px;background:#e3e8ee}
+.cview button{min-height:44px;padding:0 14px;border:0;border-radius:8px;background:transparent;font-size:16px;font-weight:700;color:#556}
+.cview button.on{background:#1b2733;color:#fff}
+.cbox svg{width:min(92vw,calc((100vh - 230px) * 372 / 262));height:auto;border-radius:12px;touch-action:none;display:block;margin:0 auto}
+.cfoot{display:flex;gap:10px;justify-content:space-between}
+.cfoot button{min-height:56px;font-size:18px;border-radius:12px;border:2px solid #9fb0c4;background:#fff;padding:0 22px;font-weight:700}
+.ctog{width:100%;display:flex;align-items:center;justify-content:space-between;min-height:56px;font-size:17px;font-weight:700;border-radius:12px;border:2px solid #9fb0c4;background:#fff;padding:0 14px}
+.ctog i{font-style:normal;padding:6px 14px;border-radius:20px;background:#c5cdd8;color:#fff;font-size:15px}
+.ctog.on{border-color:#159A53}.ctog.on i{background:#159A53}
+.course{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:6px}
+.course button{min-height:40px;border:2px solid #9fb0c4;background:#fff;border-radius:8px;font-size:14px}
+.course button.on{background:#2c7fb8;color:#fff;border-color:#2c7fb8}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#222d;color:#fff;padding:12px 20px;border-radius:24px;font-size:17px;z-index:99;pointer-events:none;opacity:0;transition:opacity .2s}
+.toast.on{opacity:1}
+dialog{border:0;border-radius:16px;padding:0;width:min(640px,94vw);max-height:86vh}
+dialog::backdrop{background:#0008}
+.dh{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid #ddd;font-weight:700;font-size:18px}
+.dlist{overflow:auto;max-height:70vh;padding:4px 16px 16px}
+.lrow{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #eee;font-size:15px}.lrow span{flex:1}
+/* ポジション登録 */
+.prow{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #eee}.prow>b{width:46px;font-size:20px;flex-shrink:0}
+.pch{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;flex:1}
+.pch button{min-height:44px;padding:0 2px;font-size:14px;font-weight:700;border:2px solid #b5c1d0;background:#fff;border-radius:8px;color:#334}
+.pch button.on{background:#0b3d6e;border-color:#0b3d6e;color:#fff}
+.nums button small{white-space:nowrap}
+@media (max-width:600px){.pch{grid-template-columns:repeat(4,1fr)}}
+/* report */
+.rep{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;align-items:center;gap:14px}
+.rsel{display:flex;gap:6px;padding:8px 12px;background:#e9eef5;overflow-x:auto;flex-shrink:0;align-items:center}
+.rsel b{font-size:13px;color:#556;white-space:nowrap;margin-right:4px}
+.rsel button{flex:0 0 auto;min-height:44px;padding:0 16px;font-size:17px;font-weight:700;border:2px solid #9fb0c4;background:#fff;border-radius:22px}
+.rsel button small{font-weight:500;font-size:12px;color:#667;margin-left:5px}
+.rsel button.on{background:#0b3d6e;border-color:#0b3d6e;color:#fff}.rsel button.on small{color:#cfe0f3}
+.rep canvas{width:min(100%,860px);height:auto;background:#fff;box-shadow:0 2px 10px #0003}
+@media (max-aspect-ratio:1/1){
+ .main{grid-template-columns:1fr;grid-template-rows:minmax(260px,40vh) 1fr}
+ .modeseg button{min-height:58px;font-size:24px}.nums{grid-template-columns:repeat(8,1fr)}.res{grid-template-columns:repeat(4,1fr)}.res button{font-size:16px}
+}
+</style>
+</head>
+<body>
+
+<!-- ===== ホーム ===== -->
+<div id="home" class="view on">
+ <div class="top"><h1>🤾 ハンドボール スカウティング</h1></div>
+ <div class="home">
+  <div id="storeWarn"></div>
+  <div class="card">
+   <h2>新しい試合を記録</h2>
+   <label>記録する人の名前</label><input id="fRec" placeholder="例：山田" autocomplete="off">
+   <label>スカウティングする（分析対象の）チーム</label><input id="fTeam" placeholder="例：A高校">
+   <label>対戦相手</label><input id="fOpp" placeholder="例：B高校">
+   <label>日付・大会名</label><input id="fDate">
+   <label>背番号（例：1-16 または 1,2,3,7,10）</label><input id="fRoster" value="1-16">
+   <button class="big" id="btnNew">スカウティング開始</button>
+  </div>
+  <div class="card"><h2>記録した試合</h2><div id="mlist"></div></div>
+  <div class="card" style="font-size:14px;color:#556;line-height:1.7">
+   <b>使い方</b><br>
+   ① 教室のスクリーンでYouTube映像を再生。iPadはこのアプリだけ使います。<br>
+   ② プレーが起きたら <b>「コートの位置」→「背番号」→「結果」</b> の順にタップ（順番は自由。3つそろうと自動で記録）。<br>
+   ※ 背番号ごとのポジション（左45など）は、開始時の画面か上の「ポジション」で登録します。<br>
+   ③ 攻撃では<b>相手DF</b>（背番号なし）、守備では自チームの各DF隊形に背番号を配置しておき、ボール奪取は「コートの位置」→「結果」→「守ったDF」の順にタップします。<br>
+   ※ まちがえた記録は、上の「記録一覧」→「修正」で背番号・結果・位置を直せます。<br>
+   ④ 終わったら「レポート」を開き、まず<b>数字と図を自分で読み取ります</b>。<br>
+   ⑤ 読み取ったら「数的傾向を表示」で確かめ（PDFには入りません）、「PDFを3つ保存」（チーム・選手別・全員まとめ）。<br>
+   ※コートは攻撃方向を上（ゴールが上）にした、攻撃側から見た向きです。画面の左＝攻撃側の左。<br>
+   ※DFは<b>両サイドの外側から1枚目・2枚目・3枚目</b>と数えます。「左1-2枚目の間」は、ゴールに向かって左の1枚目と2枚目の間です。
+  </div>
+  <div id="offNote" style="font-size:14px;color:#1a7f45;font-weight:700;text-align:center;padding:4px 0 16px"></div>
+ </div>
+</div>
+
+<!-- ===== 記録画面 ===== -->
+<div id="scout" class="view">
+ <div class="top">
+  <button class="tb" id="bBack">← 一覧</button>
+  <h1 id="sTitle"></h1>
+  <span class="score" id="sScore"></span>
+  <button class="tb" id="bUndo">↩ 取り消し</button>
+  <button class="tb" id="bPos">ポジション</button>
+  <button class="tb" id="bLog">記録一覧</button>
+  <button class="tb hot" id="bRep">レポート</button>
+ </div>
+ <div class="main">
+  <div class="courtbox" id="courtbox"></div>
+  <div class="panel" id="panel"></div>
+ </div>
+</div>
+
+<!-- ===== レポート ===== -->
+<div id="report" class="view">
+ <div class="top">
+  <button class="tb" id="rBack">← 記録に戻る</button>
+  <h1>スカウティングレポート</h1>
+  <button class="tb" id="rTrend"></button>
+  <button class="tb" id="rPdf">表示中だけPDF</button>
+  <button class="tb hot" id="rAll">PDFを3つ保存</button>
+ </div>
+ <div class="rsel" id="rSel"></div>
+ <div class="rep" id="repBody"></div>
+</div>
+
+<dialog id="dlg"><div class="dh"><span id="dlgT">記録一覧</span><button class="sm" id="dlgX">閉じる</button></div><div class="dlist" id="dlgB"></div></dialog>
+<dialog id="dlg2"><div class="dh"><span id="d2T"></span></div><div class="dlist" style="padding-top:12px"><div id="d2M" style="margin-bottom:10px;line-height:1.6"></div><input id="d2I" inputmode="numeric" style="width:100%;font-size:22px;padding:10px;border:1px solid #bcc8d6;border-radius:8px;-webkit-user-select:text;user-select:text"><div style="display:flex;gap:10px;margin-top:14px;justify-content:flex-end"><button class="sm" id="d2N" style="padding:12px 18px">キャンセル</button><button class="big" id="d2Y" style="margin:0;padding:12px 24px">OK</button></div></div></dialog>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const FONT='"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif';
+const KEY='hbscout_v1';
+let store=null,mem='[]';
+try{localStorage.setItem('_t','1');localStorage.removeItem('_t');store=localStorage}catch(e){}
+function loadAll(){try{return JSON.parse((store?store.getItem(KEY):mem)||'[]')}catch(e){return[]}}
+let matches=loadAll();
+function saveAll(){const s=JSON.stringify(matches);if(!store){mem=s;return}try{store.setItem(KEY,s)}catch(e){setTimeout(()=>toast('⚠ 保存できませんでした。一覧で古い試合を削除してください',6000),0)}}   /* 「記録：…」の表示に上書きされないよう、あとから出す */
+
+/* ---------- 定数 ---------- */
+/* 位置の区分は「DFの何枚目を基準にするか」。O=アウト(外側) F=正面 B=間 PV=DFの裏 */
+/* 枚数は両サイドの外側から 1→2→3枚目。左右はゴールに向かって（攻撃側から見て）の左右。内部の記号は左から1〜6のまま */
+const MAI=[1,2,3,3,2,1];
+const ZNAME={O1:'左1枚目アウト',B1:'左1-2枚目の間',B2:'左2-3枚目の間',B3:'3-3枚目の間',B4:'右2-3枚目の間',B5:'右1-2枚目の間',O6:'右1枚目アウト'};
+function zname(k){return ZNAME[k]||k}
+const ZN=new Proxy({},{get:(_,k)=>zname(String(k))});
+const zsort=k=>k==='PV'?99:k==='O1'?0:k[0]==='F'?2*(+k.slice(1))-1:2*(+k.slice(1));
+const _cc={};
+function dfCols(form){
+ form=DFPOS[form]?form:'6:0';
+ if(_cc[form])return _cc[form];
+ const xs=DFPOS[form].map(p=>p[0]).sort((a,b)=>a-b),g=[];
+ xs.forEach(x=>{const l=g[g.length-1];if(l&&x-l.last<=30){l.xs.push(x);l.last=x}else g.push({xs:[x],last:x})});
+ const c=g.map(o=>o.xs.reduce((a,b)=>a+b)/o.xs.length);
+ const fi=c.map((x,i)=>{const gl=i?x-c[i-1]:1e9,gr=i<c.length-1?c[i+1]-x:1e9;return Math.max(11,Math.min(gl,gr)*0.3,0)>45?45:Math.max(11,Math.min(gl,gr)*0.3)});
+ return _cc[form]={c,fi};
+}
+const RES={
+ A:[['goal','ゴール','#1a9850'],['save','GKセーブ','#2c7fb8'],['block','ブロック','#7b3294'],['miss','枠外・ポスト','#777'],['to','ターンオーバー','#d73027'],['pk','7m獲得','#e67e00'],['susp','退場(自チーム)','#333']],
+ D:[['goal','失点','#d73027'],['save','GKセーブ','#2c7fb8'],['miss','枠外・ポスト','#777'],['steal','ボール奪取','#1a9850']]
+};
+const RCOL={goal:'#1a9850',save:'#2c7fb8',block:'#7b3294',miss:'#777',to:'#d73027',pk:'#e67e00',susp:'#333',steal:'#1a9850'};
+const RC=e=>e.mode==='D'&&e.res==='goal'?'#d73027':RCOL[e.res];
+const RLAB=(mode,k)=>(RES[mode].find(r=>r[0]===k)||RES.A.find(r=>r[0]===k)||[0,k])[1];
+const TYPES=[['set','セット'],['fast','速攻'],['7m','7m']];
+const TLAB={set:'セット',fast:'速攻','7m':'7m'};
+const FORMS=['6:0','5:1','3:2:1','4:2','3:3','他'];
+const FL=f=>f==='他'?'その他':f.replace(/:/g,'-')+'DF';
+const DFPOS={
+ '6:0':[[56,85],[95,130],[162,154],[238,154],[305,130],[344,85]],
+ '5:1':[[57,85],[104,140],[200,152],[296,140],[343,85],[200,228]],
+ '3:2:1':[[65,112],[202,155],[336,112],[109,196],[295,198],[202,257]],
+ '4:2':[[58,88],[150,150],[250,150],[342,88],[125,190],[275,190]],
+ '3:3':[[68,112],[200,152],[332,112],[60,188],[200,222],[340,188]]
+};
+const CN=['左上','中央上','右上','左中','中央','右中','左下','中央下','右下'];
+const cellOf=e=>e.cu!=null?Math.min(2,Math.floor(e.cv*3))*3+Math.min(2,Math.floor(e.cu*3)):(e.course!=null?(e.course<3?e.course:e.course+3):null);
+const SHOT=['goal','save','block','miss'];
+
+/* ---------- コート幾何(SVG座標 400x430、ゴールライン y=20、1m=20) ---------- */
+const P6='M50 20A120 120 0 0 0 170 140L230 140A120 120 0 0 0 350 20';
+const P9='M0 79.2A180 180 0 0 0 170 200L230 200A180 180 0 0 0 400 79.2';
+/* 6-0DFの6人の位置（1枚目〜6枚目）。ゴール中央から各DFを通る扇状の線で区切る */
+const DFB=[[56,85],[95,130],[162,154],[238,154],[305,130],[344,85]];
+const GOALC=[200,20];
+const ANG=DFB.map(([x,y])=>Math.atan2(x-GOALC[0],y-GOALC[1])*180/Math.PI);
+function geo(x,y){
+ const dx=x/20-10,ax=Math.abs(dx),dy=Math.max((y-20)/20,0.01);
+ const d=Math.hypot(Math.max(ax-1.5,0),dy);
+ const th=Math.atan2(x-GOALC[0],Math.max(y-GOALC[1],1))*180/Math.PI;
+ let z;
+ if(th<ANG[0])z='O1';
+ else if(th>=ANG[5])z='O6';
+ else{let k=0;while(k<4&&th>=ANG[k+1])k++;z='B'+(k+1)}
+ return{z,far:d>9,d,side:x<150?'L':x>250?'R':'C'};
+}
+
+/* ---------- 状態 ---------- */
+let cur=null;
+let ui={mode:'A',type:'set',fA:'6:0',fD:'6:0',slot:null,edit:false,res:null,loc:null,num:null,last:null};
+function ask(title,msg,withInput,isText){
+ return new Promise(res=>{
+  const d=$('#dlg2'),i=$('#d2I');
+  $('#d2T').textContent=title;$('#d2M').textContent=msg||'';i.style.display=withInput?'block':'none';i.value='';i.inputMode=isText?'text':'numeric';
+  const done=v=>{d.close();res(v)};
+  $('#d2Y').onclick=()=>done(withInput?i.value:true);$('#d2N').onclick=()=>done(withInput?null:false);
+  d.oncancel=e=>{e.preventDefault();done(withInput?null:false)};
+  d.showModal();if(withInput)setTimeout(()=>i.focus(),50);
+ });
+}
+function toast(t,ms){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),ms||1400)}
+function show(id){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===id))}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- ポジション（背番号ごと。左右はゴールに向かっての左右） ---------- */
+const POSN=['左サイド','左45','センター','右45','右サイド','ポスト','GK'];
+const posOf=(m,n)=>(m.pos&&m.pos[n])||'';
+function paintPos(){
+ $('#dlgT').textContent=`${cur.team} のポジション登録`;
+ $('#dlgB').innerHTML='<div style="font-size:14px;color:#556;line-height:1.6;padding:8px 0">登録した選手の番号が、記録画面に出ます（最大10人。ほかの番号は「＋ 番号を追加」で足せます）。もう一度タップすると取り消します。左右はゴールに向かっての左右です。</div>'
+  +cur.roster.map(n=>`<div class="prow"><b>#${n}</b><div class="pch">${POSN.map(p=>`<button data-pn="${n}" data-pv="${p}" class="${posOf(cur,n)===p?'on':''}">${p}</button>`).join('')}</div></div>`).join('');
+}
+function openPos(){paintPos();$('#dlg').showModal();$('#dlgB').scrollTop=0}
+
+/* ---------- ホーム ---------- */
+const han=s=>String(s==null?'':s).normalize('NFKC');   /* 全角の数字や記号を半角に */
+function parseRoster(s){
+ const set=new Set();
+ han(s).replace(/\s*([-〜~ー−–—])\s*/g,'$1').split(/[,、.・\s]+/).forEach(p=>{
+  const m=p.match(/^(\d+)[-〜~ー−–—](\d+)$/);
+  if(m){for(let i=+m[1];i<=+m[2]&&i<100;i++)set.add(i)}
+  else if(/^\d+$/.test(p))set.add(+p);
+ });
+ return[...set].sort((a,b)=>a-b);
+}
+function renderHome(){
+ $('#fDate').value=$('#fDate').value||new Date().toLocaleDateString('ja-JP');
+ $('#storeWarn').innerHTML=store?'':'<div class="warn">⚠ この環境ではデータを端末に保存できません。ページを閉じると記録が消えます。</div>';
+ const L=$('#mlist');
+ if(!matches.length){L.innerHTML='<div style="color:#778">まだ記録がありません</div>';return}
+ L.innerHTML=matches.slice().reverse().map(m=>`<div class="mrow"><div class="nm"><b>${esc(m.team)}</b> vs ${esc(m.opp||'-')}<div>${esc(m.date)} ／ 記録 ${m.events.length}件</div><button class="sm" data-h="rec" data-id="${m.id}" style="margin-top:5px;padding:7px 10px;font-size:14px">記録者：${esc(m.rec||'未入力')} ✎</button></div>
+  <button class="sm" data-h="open" data-id="${m.id}">続きを記録</button>
+  <button class="sm" data-h="rep" data-id="${m.id}">レポート</button>
+  <button class="sm" data-h="json" data-id="${m.id}">データ書出</button>
+  <button class="sm red" data-h="del" data-id="${m.id}">削除</button></div>`).join('');
+}
+$('#btnNew').onclick=()=>{
+ const rec=$('#fRec').value.trim(),team=$('#fTeam').value.trim();
+ if(!rec){toast('記録する人の名前を入力してください');$('#fRec').focus();return}
+ if(!team){toast('チーム名を入力してください');return}
+ const roster=parseRoster($('#fRoster').value);
+ if(!roster.length){toast('背番号を入力してください');return}
+ const m={id:Date.now(),rec,team,opp:$('#fOpp').value.trim(),date:$('#fDate').value.trim(),roster,events:[]};
+ /* 同じチームの前の試合があれば、ポジションを引き継ぐ */
+ const pv=matches.slice().reverse().find(x=>x.team===team&&x.pos&&Object.keys(x.pos).length);
+ m.pos=pv?{...pv.pos}:{};
+ matches.push(m);saveAll();$('#fRec').value='';openMatch(m.id);openPos();
+};
+$('#mlist').onclick=async e=>{
+ const b=e.target.closest('[data-h]');if(!b)return;
+ const id=+b.dataset.id,m=matches.find(x=>x.id===id);
+ if(b.dataset.h==='open')openMatch(id);
+ else if(b.dataset.h==='rec'){const v=await ask('記録者の名前',`今の記録者：${m.rec||'未入力'}`,true,true);if(v&&v.trim()){m.rec=v.trim();saveAll();renderHome()}}
+ else if(b.dataset.h==='rep'){cur=m;openReport(true)}
+ else if(b.dataset.h==='del'){if(await ask('記録の削除',`「${m.team} vs ${m.opp}」の記録を削除します。元に戻せません。`,false)){matches=matches.filter(x=>x.id!==id);saveAll();renderHome()}}
+ else if(b.dataset.h==='json')download(new Blob([JSON.stringify(m,null,1)],{type:'application/json'}),`scout_${m.team}_${m.id}.json`);
+};
+let dlCap;
+try{window.claude&&window.claude.use('downloads').then(c=>{dlCap=c}).catch(()=>{})}catch(e){}
+async function download(blob,name){
+ if(dlCap){try{await dlCap.save({filename:name,data:blob});return true}catch(e){toast('保存できませんでした');return false}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);return true}
+
+/* ---------- 記録画面 ---------- */
+function openMatch(id){
+ cur=matches.find(m=>m.id===id);
+ ui={mode:'A',type:'set',fA:cur.fA||'6:0',fD:cur.fD||'6:0',slot:null,edit:false,res:null,loc:null,num:null,last:null};
+ $('#sTitle').textContent=`${cur.team} vs ${cur.opp||'-'}`;
+ show('scout');renderScout();
+}
+function needLoc(){return ui.mode==='A'?(ui.res!=='susp'&&ui.type!=='7m'):ui.type!=='7m'}
+function needNum(){return ui.mode==='A'?true:(ui.type!=='7m'&&ui.res==='steal')}
+const slots=f=>{
+ cur.df=cur.df||{};
+ let a=cur.df[f];
+ /* まだ誰も配置していない隊形は、6-0DFの背番号を左から順に引き継ぐ */
+ if((!a||a.every(n=>n==null))&&f!=='6:0'&&DFPOS[f]){
+  const b=cur.df['6:0'];
+  if(b&&b.some(n=>n!=null)){
+   const pos=DFPOS[f],order=pos.map((_,i)=>i).sort((x,y)=>pos[x][0]-pos[y][0]||pos[y][1]-pos[x][1]);
+   a=[null,null,null,null,null,null];order.forEach((slot,rank)=>{a[slot]=b[rank]});cur.df[f]=a;
+  }
+ }
+ return a||(cur.df[f]=[null,null,null,null,null,null]);
+};
+function ready(){
+ if(!ui.res)return false;
+ if(needNum()&&ui.num==null&&!ui.noNum)return false;
+ if(needLoc()&&!ui.loc)return false;
+ return true;
+}
+function missing(){
+ const m=[];
+ if(needLoc()&&!ui.loc)m.push('コートの位置');
+ if(ui.mode==='A'&&ui.num==null)m.push('背番号');
+ if(!ui.res)m.push('結果');
+ if(ui.mode==='D'&&needNum()&&ui.num==null)m.push(DFPOS[ui.fD]?'守備者（コート上のDFをタップ）':'守備者');
+ return m;
+}
+function finishCommit(ev){
+ cur.events.push(ev);saveAll();ui.last=ev.id;
+ const back=ev.type!=='set';
+ if(back)ui.type='set';
+ toast(`記録：${ev.num!=null?'#'+ev.num+' ':''}${RLAB(ev.mode,ev.res)}${back?'（種類を「セット」に戻しました）':''}`);
+ ui.res=null;ui.loc=null;ui.num=null;ui.noNum=false;ui.lock=Date.now()+400;   /* 2度押しが次の記録に入らないように */
+ renderScout();$('#panel').scrollTop=0;
+}
+function tryCommit(){
+ if(!ready()){renderPanel();renderCourt();return}
+ const loc=needLoc()?ui.loc:(ui.type==='7m'?{x:200,y:160}:null);   /* 退場は、先に位置を選んでいても位置を残さない */
+ const ev={id:Date.now()+Math.random(),ts:Date.now(),mode:ui.mode,res:ui.res,type:ui.type,x:loc?Math.round(loc.x):null,y:loc?Math.round(loc.y):null,num:ui.num,form:ui.mode==='A'?ui.fA:ui.fD,cu:null,cv:null};
+ if(cur.courseOn&&(ev.res==='goal'||ev.res==='save')){openCoursePop(ev,true);return}
+ finishCommit(ev);
+}
+/* ===== シュートコース（角度つきゴール。以前のアプリの射影変換を流用） ===== */
+const GX=50,GY=60,GW=300,GH=200,GPW=8;
+const GC={floor:'#1E4F8F',floor2:'#2A62A8',pr:'#D8323A',pw:'#FFFFFF',g:'#159A53',s:'#E0393F',hi:'#FFC21A'};
+const QUAD={left:[[84,56],[316,67.3],[316,212.7],[84,258]],right:[[84,67.3],[316,56],[316,258],[84,212.7]]};
+function quadM(q){
+ const[[x0,y0],[x1,y1],[x2,y2],[x3,y3]]=q;
+ const dx1=x1-x2,dx2=x3-x2,dx3=x0-x1+x2-x3,dy1=y1-y2,dy2=y3-y2,dy3=y0-y1+y2-y3;
+ const den=dx1*dy2-dx2*dy1,g=(dx3*dy2-dx2*dy3)/den,h=(dx1*dy3-dx3*dy1)/den;
+ return[x1-x0+g*x1,x3-x0+h*x3,x0,y1-y0+g*y1,y3-y0+h*y3,y0,g,h,1];
+}
+function inv3(m){
+ const[a,b,c,d,e,f,g,h,i]=m,A=e*i-f*h,B=f*g-d*i,C=d*h-e*g,det=a*A+b*B+c*C;
+ return[A/det,(c*h-b*i)/det,(b*f-c*e)/det,B/det,(a*i-c*g)/det,(c*d-a*f)/det,C/det,(b*g-a*h)/det,(a*e-b*d)/det];
+}
+const apply3=(m,x,y)=>{const w=m[6]*x+m[7]*y+m[8];return[(m[0]*x+m[1]*y+m[2])/w,(m[3]*x+m[4]*y+m[5])/w,w]};
+const VIEW={front:[GW,0,GX,0,GH,GY,0,0,1],left:quadM(QUAD.left),right:quadM(QUAD.right)};
+const VINV={front:inv3(VIEW.front),left:inv3(VIEW.left),right:inv3(VIEW.right)};
+const gScr=(v,u,w)=>{const p=apply3(VIEW[v],u,w);return p[2]>0?p:null};
+const gFront=(v,X,Y)=>{const p=apply3(VINV[v],X,Y);return[p[0],p[1]]};
+const kAt=(v,u)=>{const a=gScr(v,u,0),b=gScr(v,u,1);return a&&b?(b[1]-a[1])/GH:1};
+const gpts=a=>a.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+function goalNet(){return`<defs><pattern id="netP" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M0 0L10 10M10 0L0 10" style="stroke:#fff;stroke-width:.5;opacity:.28;fill:none"/></pattern></defs>`}
+function goalFrame(v){
+ let s='';const col=i=>i%2?GC.pw:GC.pr;
+ [0,1].forEach(u=>{const dir=u?1:-1;
+  for(let i=0;i*20<GH;i++){const a=gScr(v,u,i*20/GH),b=gScr(v,u,Math.min(GH,(i+1)*20)/GH);if(!a||!b)continue;
+   const w=GPW*kAt(v,u)*dir;s+=`<polygon points="${gpts([a,b,[b[0]+w,b[1]],[a[0]+w,a[1]]])}" style="fill:${col(i)}"/>`}});
+ for(let i=0;i<Math.ceil((GW+GPW*2)/20);i++){
+  const c1=-GPW+i*20,c2=Math.min(GW+GPW,c1+20),parts=[];
+  if(c1<0)parts.push(['L']);
+  if(c2>0&&c1<GW)parts.push(['M',Math.max(0,c1),Math.min(GW,c2)]);
+  if(c2>GW)parts.push(['R']);
+  parts.forEach(([k,a1,a2])=>{
+   if(k==='M'){const p1=gScr(v,a1/GW,0),p2=gScr(v,a2/GW,0);if(!p1||!p2)return;const h1=GPW*kAt(v,a1/GW),h2=GPW*kAt(v,a2/GW);
+    s+=`<polygon points="${gpts([p1,p2,[p2[0],p2[1]-h2],[p1[0],p1[1]-h1]])}" style="fill:${col(i)}"/>`}
+   else{const u=k==='L'?0:1,p=gScr(v,u,0);if(!p)return;const kk=kAt(v,u),w=GPW*kk*(u?1:-1),h=GPW*kk;
+    s+=`<polygon points="${gpts([p,[p[0]+w,p[1]],[p[0]+w,p[1]-h],[p[0],p[1]-h]])}" style="fill:${col(i)}"/>`}
+  });}
+ return s;
+}
+function goalSVG(v){
+ const c=[gScr(v,0,0),gScr(v,1,0),gScr(v,1,1),gScr(v,0,1)];
+ const lineY=x=>c[3][1]+(c[2][1]-c[3][1])*(x-c[3][0])/(c[2][0]-c[3][0]);
+ let s=goalNet();
+ s+=`<rect x="0" y="0" width="400" height="300" fill="${GC.floor}"/>`;
+ s+=`<polygon points="0,${lineY(0).toFixed(1)} 400,${lineY(400).toFixed(1)} 400,300 0,300" fill="${GC.floor2}"/>`;
+ s+=`<line x1="0" y1="${lineY(0).toFixed(1)}" x2="400" y2="${lineY(400).toFixed(1)}" stroke="#fff" stroke-width="2"/>`;
+ s+=`<polygon points="${gpts(c)}" fill="rgba(0,0,0,.18)"/><polygon points="${gpts(c)}" fill="url(#netP)"/>`;
+ s+=`<g style="stroke:#fff;stroke-width:1;stroke-dasharray:4 4;opacity:.5;fill:none">`;
+ for(let i=1;i<3;i++){const a=gScr(v,i/3,0),b=gScr(v,i/3,1),e=gScr(v,0,i/3),f=gScr(v,1,i/3);
+  s+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/><line x1="${e[0]}" y1="${e[1]}" x2="${f[0]}" y2="${f[1]}"/>`}
+ s+='</g>';
+ CN.forEach((z,i)=>{const u=(i%3)/3+.025,p=gScr(v,u,Math.floor(i/3)/3+.09);if(!p)return;
+  s+=`<text x="${p[0].toFixed(1)}" y="${p[1].toFixed(1)}" style="fill:#fff;font-size:${(12*Math.min(1.05,kAt(v,u))).toFixed(1)}px;opacity:.55">${z}</text>`});
+ s+=goalFrame(v);
+ s+=`<text x="200" y="46" text-anchor="middle" style="fill:#fff;font-size:17px;font-weight:700;opacity:.92">${v==='left'?'左サイドから見たゴール':v==='right'?'右サイドから見たゴール':'正面から見たゴール'}　ゴールの中をタップ</text>`;
+ return s;
+}
+let cp=null;
+function viewFor(ev){
+ if(ev.x==null||ev.type==='7m')return'front';
+ if(ev.x==null)return'front';
+ const z=geo(ev.x,ev.y).z;   /* 1枚目アウトだけ斜め、それ以外は正面 */
+ return z==='O1'?'left':z==='O6'?'right':'front';
+}
+function openCoursePop(ev,isNew){cp={ev,isNew,view:viewFor(ev)};paintCoursePop()}
+function paintCoursePop(){
+ let el=$('#cpop');if(!el){el=document.createElement('div');el.id='cpop';el.className='cpop';document.body.appendChild(el)}
+ const ev=cp.ev,v=cp.view;
+ const zn=ev.x!=null&&ev.type!=='7m'?ZN[geo(ev.x,ev.y,ev.form).z]:'7m';
+ let g=goalSVG(v);
+ cur.events.filter(e=>e.mode===ev.mode&&e.cu!=null&&e.id!==ev.id).slice(-30).forEach((d,i,a)=>{
+  const p=gScr(v,d.cu,d.cv);if(!p)return;
+  g+=`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="6" fill="${RC(d)}" stroke="#fff" stroke-width="1.5" opacity="${(.3+.5*(i+1)/a.length).toFixed(2)}"/>`;
+ });
+ if(ev.cu!=null){const p=gScr(v,ev.cu,ev.cv);if(p)g+=`<circle cx="${p[0]}" cy="${p[1]}" r="12" fill="none" stroke="${GC.hi}" stroke-width="4"/>`}
+ el.innerHTML=`<div class="cbox"><div class="chead"><b>🥅 シュートコース　${ev.num!=null?'#'+ev.num+' ':''}${RLAB(ev.mode,ev.res)}（${zn}）</b><div class="cview">${[['front','正面'],['left','左サイド'],['right','右サイド']].map(([k,l])=>`<button data-v="${k}" class="${v===k?'on':''}">${l}</button>`).join('')}</div></div>
+ <svg id="cgoal" viewBox="14 26 372 262">${g}</svg>
+ <div class="cfoot"><button data-c="cancel">${cp.isNew?'← 戻る（記録しない）':'閉じる'}</button><button data-c="skip">${cp.isNew?'コースなしで記録':'コースを消す'}</button></div></div>`;
+ el.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{cp.view=b.dataset.v;paintCoursePop()});
+ el.querySelector('[data-c="cancel"]').onclick=()=>{const c=cp;closeCoursePop();if(c.isNew){ui.res=null;renderScout()}};
+ el.querySelector('[data-c="skip"]').onclick=()=>{const c=cp;ui.lock=0;closeCoursePop();if(c.isNew)finishCommit(c.ev);else{c.ev.cu=null;c.ev.cv=null;saveAll();renderPanel()}};
+ const svg=el.querySelector('#cgoal');
+ svg.addEventListener('pointerdown',e=>{
+  e.preventDefault();
+  const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;
+  const q=pt.matrixTransform(svg.getScreenCTM().inverse()),[u,w]=gFront(cp.view,q.x,q.y);
+  if(!(u>=0&&u<=1&&w>=0&&w<=1)){toast('ゴールの枠の中をタップしてください');return}
+  const c=cp;c.ev.cu=+u.toFixed(3);c.ev.cv=+w.toFixed(3);closeCoursePop();
+  if(c.isNew)finishCommit(c.ev);else{saveAll();renderPanel();toast('コースを記録しました')}
+ });
+}
+function closeCoursePop(){const el=$('#cpop');if(el)el.remove();cp=null}
+function renderScout(){
+ const A=cur.events.filter(e=>e.mode==='A'&&e.res==='goal').length,D=cur.events.filter(e=>e.mode==='D'&&e.res==='goal').length;
+ $('#sScore').textContent=`得点 ${A} － 失点 ${D}　記録${cur.events.length}件`;
+$('#scout').dataset.mode=ui.mode;
+ renderCourt();renderPanel();
+}
+function rayExit(k){
+ const th=ANG[k]*Math.PI/180,sn=Math.sin(th),cs=Math.cos(th);
+ const tx=sn>0?200/sn:sn<0?200/-sn:1e9,ty=408/cs,t=Math.min(tx,ty);
+ return{t,x:GOALC[0]+t*sn,y:GOALC[1]+t*cs,sn,cs};
+}
+function rayStart(k){
+ const th=ANG[k]*Math.PI/180,sn=Math.sin(th),cs=Math.cos(th);
+ let t=60;
+ for(;t<500;t+=1){const x=GOALC[0]+t*sn,y=GOALC[1]+t*cs,nx=Math.max(170,Math.min(230,x));if(Math.hypot(x-nx,y-20)>=120)break}
+ return t;
+}
+function zoneFills(){return''}
+function zoneLines(){
+ let s=`<g stroke="#111" stroke-width="1.6" stroke-dasharray="2 7" stroke-linecap="round" opacity=".6">`;
+ ANG.forEach((_,k)=>{const e=rayExit(k),t0=rayStart(k);s+=`<line x1="${(GOALC[0]+t0*e.sn).toFixed(1)}" y1="${(GOALC[1]+t0*e.cs).toFixed(1)}" x2="${e.x.toFixed(1)}" y2="${e.y.toFixed(1)}"/>`});
+ s+='</g>';
+ ANG.forEach((_,k)=>{const[x,y]=maiPos(k);s+=`<text x="${x}" y="${y}" font-size="13" font-weight="700" fill="#333" stroke="#fff" stroke-width="3.5" paint-order="stroke" text-anchor="middle">${MAI[k]}枚目</text>`});
+ return s;
+}
+function maiPos(k){return[[27,118],[42,212],[140,268],[260,268],[358,212],[373,118]][k]}
+function courtBase(){
+ return `<rect x="-5" y="-5" width="410" height="440" fill="${ui.mode==='A'?'#f9e1dc':'#dfeaf6'}"/>
+ <text x="200" y="300" font-size="110" font-weight="800" text-anchor="middle" fill="${ui.mode==='A'?'#d9534f':'#1f6fd1'}" opacity=".10">${ui.mode==='D'?'守備':'攻撃'}</text>
+ <path d="${P9}" fill="none" stroke="#fff" stroke-width="0"/>
+${zoneFills()}
+ <path d="${P6}Z" fill="${ui.mode==='A'?'#f0a9a0':'#9dbfe6'}" stroke="none"/>
+ <path d="${P6}" fill="none" stroke="#111" stroke-width="3"/>
+ <path d="${P9}" fill="none" stroke="#111" stroke-width="2.5" stroke-dasharray="9 7"/>
+ <line x1="190" y1="160" x2="210" y2="160" stroke="#111" stroke-width="3"/>
+${zoneLines()}
+ <line x1="196" y1="60" x2="204" y2="60" stroke="#111" stroke-width="0"/>
+ <line x1="0" y1="20" x2="400" y2="20" stroke="#111" stroke-width="2"/>
+ <rect x="170" y="6" width="60" height="14" fill="#fff" stroke="#111" stroke-width="2"/>
+ <line x1="0" y1="428" x2="400" y2="428" stroke="#111" stroke-width="3"/>
+ <rect x="1" y="1" width="398" height="428" fill="none" stroke="#111" stroke-width="2"/>
+ <text x="200" y="415" font-size="13" text-anchor="middle" fill="#789">▼ センターライン側</text>
+ <text x="200" y="152" font-size="11" text-anchor="middle" fill="#a5604f" opacity=".0">.</text>`;
+}
+function dotSVG(e,r,op){
+ if(e.x==null)return'';
+ const c=RC(e);
+ if(e.res==='to')return`<g opacity="${op}" stroke="${c}" stroke-width="3.5"><line x1="${e.x-r}" y1="${e.y-r}" x2="${e.x+r}" y2="${e.y+r}"/><line x1="${e.x-r}" y1="${e.y+r}" x2="${e.x+r}" y2="${e.y-r}"/></g>`;
+ if(e.res==='miss')return`<circle cx="${e.x}" cy="${e.y}" r="${r}" fill="#fff" stroke="${c}" stroke-width="3" opacity="${op}"/>`;
+ return`<circle cx="${e.x}" cy="${e.y}" r="${r}" fill="${c}" stroke="#fff" stroke-width="1.5" opacity="${op}"/>`;
+}
+function dfMarkers(){
+ let s='';
+ if(ui.mode==='A'){
+  const pos=DFPOS[ui.fA];
+  if(pos){pos.forEach(([x,y],i)=>{s+=`<circle cx="${x}" cy="${y}" r="13" fill="#6b7785" stroke="#fff" stroke-width="2.5" opacity=".92"/>`;if(ui.fA==='6:0')s+=`<text x="${x}" y="${y+5.5}" font-size="16" font-weight="800" fill="#fff" text-anchor="middle">${MAI[i]}</text>`});s+=`<text x="8" y="398" font-size="13" fill="#555">灰＝相手DF（${FL(ui.fA)}）　点線＝6-0DF基準の区切り</text>`}
+  return s;
+ }
+ s+=`<text x="8" y="398" font-size="13" fill="#555">青丸＝自チームDF　点線＝6-0DF基準の区切り</text>`;
+ const pos=DFPOS[ui.fD];if(!pos)return s;
+ const as=slots(ui.fD);
+ pos.forEach(([x,y],i)=>{
+  const n=as[i],sel=(ui.edit&&ui.slot===i)||(!ui.edit&&n!=null&&ui.num===n);
+  s+=`<circle cx="${x}" cy="${y}" r="16" fill="${n!=null?'#1f4e9c':'#9fb3cc'}" stroke="${sel?'#f08c00':'#fff'}" stroke-width="${sel?5:2.5}"/><text x="${x}" y="${y+6}" font-size="17" font-weight="800" fill="#fff" text-anchor="middle">${n!=null?n:'?'}</text>`;
+ });
+ return s;
+}
+function slotTap(i){
+ const n=slots(ui.fD)[i];
+ if(ui.edit){ui.slot=i;renderCourt();renderPanel();return}
+ if(n==null){toast('背番号が未配置です。「守備者なしで記録」も使えます');return}
+ ui.num=ui.num===n?null:n;tryCommit();
+}
+function renderCourt(){
+ let s=`<svg id="court" viewBox="0 0 400 430" preserveAspectRatio="xMidYMid meet">${courtBase()}`;
+ cur.events.filter(e=>e.mode===ui.mode&&e.type!=='7m'&&e.x!=null).forEach(e=>{s+=dotSVG(e,6,.75)});
+ if(ui.loc){
+  const col=ui.res?RC(ui):'#f08c00';
+  s+=`<circle cx="${ui.loc.x}" cy="${ui.loc.y}" r="14" fill="none" stroke="#f08c00" stroke-width="4"/><circle cx="${ui.loc.x}" cy="${ui.loc.y}" r="5" fill="${col}"/>`;
+ }
+ s+=dfMarkers();
+ if(ui.type==='7m')s+=`<circle cx="200" cy="160" r="8" fill="#f08c00" opacity=".9"/>`;
+ s+='</svg>';
+ $('#courtbox').innerHTML=s;
+ const svg=$('#court');
+ svg.addEventListener('pointerdown',ev=>{
+  ev.preventDefault();
+  if(ui.lock>Date.now())return;
+  const pt=svg.createSVGPoint();pt.x=ev.clientX;pt.y=ev.clientY;
+  const p=pt.matrixTransform(svg.getScreenCTM().inverse());
+  if(ui.mode==='D'&&DFPOS[ui.fD]&&(ui.edit||(needNum()&&ui.loc))){
+   const hit=DFPOS[ui.fD].findIndex(([x,y])=>Math.hypot(p.x-x,p.y-y)<=20);
+   if(hit>=0){slotTap(hit);return}
+  }
+  if(ui.edit){toast('コート上のDF（青丸）をタップしてください');return}
+  if(ui.type==='7m'){toast('7mは位置の指定は不要です');return}
+  if(ui.mode==='A'&&ui.res==='susp'){toast('退場は位置の指定は不要です');return}
+  if(p.x<-5||p.x>405||p.y<0||p.y>430)return;
+  ui.loc={x:Math.max(0,Math.min(400,p.x)),y:Math.max(0,Math.min(430,p.y))};
+  tryCommit();
+ });
+}
+/* 画面に出す背番号：ポジションを登録した選手（登録がなければ先頭から）を最大10人。GKは後回し。
+   「＋」で追加した番号と、すでに記録・配置に使った番号は必ず出す */
+const MAXN=10;
+function shownNums(){
+ const reg=cur.roster.filter(n=>posOf(cur,n)),fp=reg.filter(n=>posOf(cur,n)!=='GK'),gk=reg.filter(n=>posOf(cur,n)==='GK');
+ const set=new Set((reg.length?[...fp,...gk]:cur.roster).slice(0,MAXN));
+ (cur.active||[]).forEach(n=>set.add(n));
+ cur.events.forEach(e=>{if(e.num!=null)set.add(e.num)});
+ Object.values(cur.df||{}).forEach(a=>a.forEach(n=>{if(n!=null)set.add(n)}));
+ return cur.roster.filter(n=>set.has(n));
+}
+function addShown(n){if(shownNums().includes(n))return;cur.active=cur.active||[];cur.active.push(n);saveAll()}
+function numStats(n){
+ let s=0,g=0;
+ cur.events.forEach(e=>{if(e.mode==='A'&&e.num===n&&SHOT.includes(e.res)){s++;if(e.res==='goal')g++}});
+ return s?`${g}/${s}`:'&nbsp;';
+}
+function renderPanel(){
+ const A=ui.mode==='A',cf=A?ui.fA:ui.fD;
+ let h=`<div class="stick"><div class="seg modeseg"><button data-a="mode" data-v="A" class="mA ${A?'on':''}">⚔ 攻撃 OF<small>${A?'記録中':'タップで切替'}</small></button><button data-a="mode" data-v="D" class="mD ${!A?'on':''}">🛡 守備 DF<small>${!A?'記録中':'タップで切替'}</small></button></div>`;
+ /* 状況表示＋取り消し（結果の近くに置く） */
+ const miss=missing();
+ let st='';
+ if(ui.loc){const g=geo(ui.loc.x,ui.loc.y);st+=`<span>位置：<b>${ZN[g.z]}${g.far?'（遠距離）':''}</b></span>　`}
+ if(ui.num!=null)st+=`<span>${A?'背番号':'守備者'}：<b>#${ui.num}</b></span>　`;
+ if(ui.res)st+=`<span>結果：<b>${RLAB(ui.mode,ui.res)}</b></span>　`;
+ if(miss.length)st+=`${st?'<br>':''}あと「${miss.join('」「')}」で記録`;
+ if(ui.type==='7m'&&!A)st=`7mは「結果」をタップで記録`;
+ if(ui.edit)st=`コート上の青丸をタップ → 背番号を選ぶ（次へ自動で進みます）`;
+ h+=`<div class="strow"><div class="status"><div>${st||'コートの位置をタップ'}</div></div><button class="undo" data-a="undo" ${cur.events.length||ui.res||ui.loc||ui.num!=null?'':'disabled'}>↩ 取り消し</button></div></div>`;
+ const nums=(act,on)=>{
+  const sh=shownNums(),rest=cur.roster.filter(n=>!sh.includes(n));
+  const btn=n=>`<button data-a="${act}" data-v="${n}" class="${on(n)?'on':''}">${n}<small>${posOf(cur,n)||'&nbsp;'}</small>${act==='num'&&A?`<small>${numStats(n)}</small>`:''}</button>`;
+  let o=`<div class="nums">${sh.map(btn).join('')}</div><div class="nact">${act==='num'&&!A?'<button data-a="clearslot">空にする</button>':''}<button data-a="pick">${ui.pick?'閉じる':'＋ 番号を追加'}</button></div>`;
+  if(ui.pick)o+=`<div class="lab">追加する番号をタップ</div><div class="nums rest">${rest.map(n=>`<button data-a="${act}" data-v="${n}">${n}<small>${posOf(cur,n)||'&nbsp;'}</small></button>`).join('')}<button data-a="addnum" style="font-size:13px">ほかの<br>番号</button></div>`;
+  return o;
+ };
+ const resBtns=`<div class="res">${RES[ui.mode].filter(r=>ui.type!=='7m'||['goal','save','miss'].includes(r[0])).map(r=>`<button data-a="res" data-v="${r[0]}" class="${ui.res===r[0]?'on':''}" style="border-color:${r[2]};color:${r[2]};${ui.res===r[0]?'background:'+r[2]:''}">${r[1]}</button>`).join('')}</div>`;
+ /* ① よく押すもの：背番号 → 結果 */
+ if(A){h+=nums('num',n=>ui.num===n)+resBtns}
+ else if(ui.edit){
+  h+=`<button class="sm" data-a="edit" style="width:100%;padding:11px;font-size:16px;background:#f08c00;color:#fff;border-color:#f08c00">✔ 配置の編集を終える</button>`+nums('num',n=>slots(ui.fD)[ui.slot]===n);
+ }else{h+=resBtns;if(needNum()&&ui.num==null)h+=`<button class="sm" data-a="nonum" style="width:100%;padding:12px;font-size:16px">守備者なしで記録</button>`}
+ /* ② あまり変えないもの：種類・DF隊形・コース切替（下にまとめる） */
+ h+=`<div class="lab">${A?'攻撃の種類':'相手の攻撃の種類'}</div><div class="seg cmp">${TYPES.map(t=>`<button data-a="type" data-v="${t[0]}" class="${ui.type===t[0]?'on':''}">${t[1]}</button>`).join('')}</div>`;
+ h+=`<div class="lab">${A?'相手のDF隊形（コートに配置されます）':'自チームのDF隊形'}</div><div class="seg cmp">${FORMS.map(f=>`<button data-a="form" data-v="${f}" class="${cf===f?'on':''}">${FL(f)}</button>`).join('')}</div>`;
+ if(!A&&!ui.edit&&DFPOS[ui.fD])h+=`<button class="sm" data-a="edit" style="width:100%;padding:10px;font-size:15px">✎ DFの背番号を配置する（6-0DFの背番号を引き継ぎます）</button>`;
+ h+=`<button class="ctog cmp ${cur.courseOn?'on':''}" data-a="courseTog"><span>🥅 シュートコースを記録</span><i>${cur.courseOn?'ON':'OFF'}</i></button>`;
+ /* 直前の記録 */
+ const last=cur.events.find(e=>e.id===ui.last);
+ if(last){
+  const g=last.x!=null&&last.type!=='7m'?ZN[geo(last.x,last.y).z]:'';
+  h+=`<div class="last"><b>直前：</b>${last.num!=null?'#'+last.num+' ':''}${last.mode==='A'?'':'守備 '}${RLAB(last.mode,last.res)} ${g}`;
+  if(last.res==='goal'||last.res==='save'){
+   h+=`<button class="sm" data-a="courseEdit" style="width:100%;margin-top:6px;padding:10px;font-size:15px">🥅 コースを${last.cu!=null?'修正':'記録'}${last.cu!=null?'（'+CN[cellOf(last)]+'）':''}</button>`;
+  }
+  h+='</div>';
+ }
+ $('#panel').innerHTML=h;
+}
+$('#panel').onclick=async e=>{
+ const b=e.target.closest('[data-a]');if(!b)return;
+ const a=b.dataset.a,v=b.dataset.v;
+ if(ui.lock>Date.now()&&['num','res','nonum','undo'].includes(a))return;
+ if(a==='mode'){ui.mode=v;ui.type='set';ui.noNum=false;ui.res=null;ui.loc=null;ui.num=null;ui.edit=false;ui.slot=null;renderScout()}
+ else if(a==='type'){ui.type=v;if(v==='7m'){ui.loc=null;if(!['goal','save','miss'].includes(ui.res))ui.res=null}renderScout()}
+ else if(a==='form'){if(ui.mode==='A')ui.fA=v;else{ui.fD=v;ui.slot=ui.edit?0:null;ui.num=null}cur.fA=ui.fA;cur.fD=ui.fD;saveAll();renderCourt();renderPanel()}
+ else if(a==='edit'){ui.edit=!ui.edit;ui.slot=ui.edit?0:null;ui.num=null;ui.loc=null;renderCourt();renderPanel()}
+ else if(a==='clearslot'){if(ui.slot!=null){slots(ui.fD)[ui.slot]=null;saveAll();renderCourt();renderPanel()}}
+ else if(a==='res'){ui.noNum=false;ui.res=ui.res===v&&!ready()?null:v;tryCommit()}
+ else if(a==='nonum'){ui.noNum=true;tryCommit()}
+ else if(a==='pick'){ui.pick=!ui.pick;renderPanel()}
+ else if(a==='num'){
+  addShown(+v);ui.pick=false;
+  if(ui.mode==='D'){
+   if(ui.slot==null){toast('先にコート上の青丸をタップしてください');return}
+   const as=slots(ui.fD);as.forEach((x,i)=>{if(x===+v)as[i]=null});as[ui.slot]=+v;saveAll();
+   ui.slot=(ui.slot+1)%6;renderCourt();renderPanel();
+  }else{ui.num=ui.num===+v?null:+v;tryCommit()}
+ }
+ else if(a==='addnum'){
+  const w=await ask('背番号を追加','追加する背番号を入力してください',true);if(w==null)return;
+  const n=/^\s*\d{1,2}\s*$/.test(han(w))?+han(w):-1;if(n<0){toast('0〜99の数字を入力してください');return}
+  if(cur.roster.includes(n)){addShown(n);ui.pick=false;renderPanel()}
+  else if(n>=0&&n<100){cur.roster.push(n);cur.roster.sort((x,y)=>x-y);addShown(n);ui.pick=false;saveAll();renderPanel()}
+ }
+ else if(a==='undo'){$('#bUndo').onclick()}
+ else if(a==='courseTog'){cur.courseOn=!cur.courseOn;saveAll();renderPanel()}
+ else if(a==='courseEdit'){const l=cur.events.find(x=>x.id===ui.last);if(l)openCoursePop(l,false)}
+};
+$('#bUndo').onclick=()=>{
+ if(ui.lock>Date.now())return;
+ if(ui.res||ui.loc||ui.num!=null){ui.res=null;ui.loc=null;ui.num=null;ui.noNum=false;toast('選びかけを取り消しました');renderScout();return}
+ if(!cur.events.length)return;
+ const e=cur.events.pop();saveAll();ui.last=cur.events.length?cur.events[cur.events.length-1].id:null;
+ ui.lock=Date.now()+400;toast('直前の記録を取り消しました：'+(e.mode==='A'?'#'+e.num+' ':'')+RLAB(e.mode,e.res));renderScout();
+};
+$('#bPos').onclick=openPos;
+$('#dlg').addEventListener('close',()=>{if(cur)renderPanel()});
+let ed=null;   /* 修正中の記録 {id,num,res} */
+$('#bLog').onclick=()=>{paintLog();$('#dlg').showModal();$('#dlgB').scrollTop=0};
+/* 記録の修正：背番号・結果・位置。種類・隊形は変えない */
+function paintEdit(){
+ const e=cur.events.find(x=>x.id===ed.id),A=e.mode==='A';
+ const where=e.type==='7m'?'7mスロー':e.x!=null?ZN[geo(ed.x,ed.y).z]:'位置なし',canPos=e.type!=='7m'&&e.x!=null;
+ /* 退場は位置がないので結果は変えられない。7mはシュートの結果だけ */
+ const opts=e.res==='susp'?[]:RES[e.mode].filter(x=>x[0]!=='susp'&&(e.type!=='7m'||['goal','save','miss'].includes(x[0])));
+ const useNum=A||ed.res==='steal';
+ $('#dlgT').textContent='記録の修正';
+ $('#dlgB').innerHTML=`<div style="display:flex;align-items:center;gap:8px;padding:10px 0;font-size:16px"><span style="flex:1">${A?'攻撃':'守備'}　<b>${e.num!=null?'#'+e.num+' ':''}${RLAB(e.mode,e.res)}</b>　${where}</span>${canPos?'<button class="sm" data-ep="1">位置を直す</button>':''}</div>`
+  +(useNum?`<div class="lab" style="font-size:14px">${A?'背番号':'ボールを奪った選手'}</div><div class="nums ednums">${cur.roster.map(n=>`<button data-en="${n}" class="${ed.num===n?'on':''}">${n}<small>${posOf(cur,n)||'&nbsp;'}</small></button>`).join('')}${A?'':`<button data-en="" class="${ed.num==null?'on':''}" style="font-size:15px">なし</button>`}</div>`:'')
+  +(opts.length?`<div class="lab" style="font-size:14px;margin-top:10px">結果</div><div class="res">${opts.map(x=>`<button data-er="${x[0]}" class="${ed.res===x[0]?'on':''}" style="border-color:${x[2]};color:${x[2]};${ed.res===x[0]?'background:'+x[2]:''}">${x[1]}</button>`).join('')}</div>`:'<div style="font-size:14px;color:#556;margin-top:10px">退場の記録は、背番号だけ直せます。</div>')
+  +(e.cu!=null&&!['goal','save'].includes(ed.res)?'<div style="font-size:14px;color:#a33;margin-top:8px">この結果にすると、シュートコースの記録は消えます。</div>':'')
+  +'<div style="display:flex;gap:10px;margin-top:16px"><button class="sm" data-ec="1" style="flex:1;padding:14px">やめる</button><button class="big" data-es="1" style="flex:2;margin:0">この内容に直す</button></div>';
+}
+/* 位置の訂正：コートだけを出し、1回タップしたら修正画面に戻る */
+function paintPosEdit(){
+ const e=cur.events.find(x=>x.id===ed.id),keep=ui.mode;ui.mode=e.mode;const base=courtBase();ui.mode=keep;
+ $('#dlgT').textContent='正しい位置をタップ';
+ $('#dlgB').innerHTML=`<svg id="pcourt" viewBox="0 0 400 430" style="display:block;margin:8px auto;width:100%;height:min(56vh,520px);touch-action:none">${base}<circle cx="${ed.x}" cy="${ed.y}" r="13" fill="none" stroke="#f08c00" stroke-width="4"/><circle cx="${ed.x}" cy="${ed.y}" r="5" fill="#f08c00"/></svg><button class="sm" data-eb="1" style="width:100%;padding:12px">変えずに戻る</button>`;
+ const v=$('#pcourt');
+ v.addEventListener('pointerdown',t=>{
+  t.preventDefault();const p=v.createSVGPoint();p.x=t.clientX;p.y=t.clientY;const c=p.matrixTransform(v.getScreenCTM().inverse());
+  if(c.x<-5||c.x>405||c.y<0||c.y>430)return;
+  ed.x=Math.round(Math.max(0,Math.min(400,c.x)));ed.y=Math.round(Math.max(0,Math.min(430,c.y)));
+  ed.lock=Date.now()+400;paintEdit();$('#dlgB').scrollTop=0;
+ });
+}
+function saveEdit(){
+ const e=cur.events.find(x=>x.id===ed.id);if(!e)return;
+ if(e.type!=='7m'&&e.x!=null){e.x=ed.x;e.y=ed.y}
+ e.res=ed.res;e.num=e.mode==='A'||ed.res==='steal'?ed.num:null;
+ if(!['goal','save'].includes(e.res)){e.cu=null;e.cv=null;delete e.course}
+ saveAll();toast('記録を直しました');
+}
+function paintLog(){
+ $('#dlgT').textContent='記録一覧';
+ const L=cur.events.slice().reverse();
+ $('#dlgB').innerHTML=L.length?L.map((e,i)=>`<div class="lrow"><span>${cur.events.length-i}. ${e.mode==='A'?'攻撃':'守備'} ${e.num!=null?'#'+e.num:''} <b style="color:${RC(e)}">${RLAB(e.mode,e.res)}</b> ${e.x!=null&&e.type!=='7m'?ZN[geo(e.x,e.y,e.form).z]:''} ${TLAB[e.type]||''}${e.form?' '+FL(e.form):''}${cellOf(e)!=null?' コース:'+CN[cellOf(e)]:''}</span><button class="sm" data-ed="${e.id}">修正</button><button class="sm red" data-del="${e.id}">削除</button></div>`).join(''):'まだ記録がありません';
+}
+$('#dlgB').onclick=async e=>{
+ const pb=e.target.closest('[data-pn]');
+ if(pb){const n=pb.dataset.pn,v=pb.dataset.pv;cur.pos=cur.pos||{};if(cur.pos[n]===v)delete cur.pos[n];else cur.pos[n]=v;saveAll();
+  pb.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',cur.pos[n]===x.dataset.pv));return}
+ const t=e.target.closest('button');if(!t)return;const D=t.dataset,box=$('#dlgB');
+ if(D.ed!==undefined){const v=cur.events.find(x=>x.id===+D.ed);ed={id:v.id,num:v.num,res:v.res,x:v.x,y:v.y,top:box.scrollTop};paintEdit();box.scrollTop=0;return}
+ if(ed&&ed.lock>Date.now())return;   /* 位置をタップした指が、出てきたボタンを押さないように */
+ if(D.ep){paintPosEdit();box.scrollTop=0;return}
+ if(D.eb){paintEdit();box.scrollTop=0;return}
+ if(D.en!==undefined){ed.num=D.en===''?null:+D.en;const y=box.scrollTop;paintEdit();box.scrollTop=y;return}
+ if(D.er!==undefined){ed.res=D.er;const y=box.scrollTop;paintEdit();box.scrollTop=y;return}
+ if(D.es||D.ec){const y=ed.top;if(D.es)saveEdit();ed=null;paintLog();box.scrollTop=y;renderScout();return}
+ const b=e.target.closest('[data-del]');if(!b)return;
+ const id=+b.dataset.del,ev=cur.events.find(x=>x.id===id);
+ if(!ev||!await ask('記録の削除',`「${ev.mode==='A'?'攻撃':'守備'} ${ev.num!=null?'#'+ev.num+' ':''}${RLAB(ev.mode,ev.res)}」を削除します。元に戻せません。`,false))return;
+ cur.events=cur.events.filter(x=>x.id!==id);saveAll();if(ui.last===id)ui.last=null;const y=box.scrollTop;renderScout();paintLog();box.scrollTop=y;
+};
+$('#dlgX').onclick=()=>$('#dlg').close();
+$('#bBack').onclick=()=>{renderHome();show('home')};
+$('#bRep').onclick=()=>openReport();
+
+/* =================== 分析 =================== */
+const pct=(a,b)=>b?Math.round(a/b*100):0;
+function analyze(m){
+ const zs=()=>({});
+ const mk=()=>({shots:0,goals:0,saves:0,blocks:0,miss:0,zone:zs(),side:{L:0,C:0,R:0},far:{s:0,g:0},type:{set:{s:0,g:0},fast:{s:0,g:0},'7m':{s:0,g:0}},course:Array(9).fill(0),cpts:[],pl:{},to:0,toZone:{},toPl:{},pk:0,pkPl:{},susp:0,suspPl:{},steal:0,stealZone:{},form:{},formS:{},dpl:{}});
+ const a=mk(),d=mk();
+ for(const e of m.events){
+  const o=e.mode==='A'?a:d;
+  const g=e.x!=null&&e.type!=='7m'?geo(e.x,e.y,e.form):null;
+  let p=null;
+  if(e.mode==='A'){p=o.pl[e.num]||(o.pl[e.num]={n:e.num,s:0,g:0,save:0,block:0,miss:0,to:0,pk:0,susp:0})}
+  if(e.mode==='D'){const f=o.form[e.form]||(o.form[e.form]={n:0,g:0,steal:0});f.n++;if(e.res==='goal')f.g++;if(e.res==='steal')f.steal++;
+   if(e.num!=null){const q=o.dpl[e.num]||(o.dpl[e.num]={n:e.num,block:0,steal:0,other:0});if(e.res==='block')q.block++;else if(e.res==='steal')q.steal++;else q.other++}}
+  if(SHOT.includes(e.res)){
+   o.shots++;const gl=e.res==='goal';if(gl)o.goals++;
+   if(e.mode==='A'&&e.form){const fq=o.formS[e.form]||(o.formS[e.form]={s:0,g:0});fq.s++;if(gl)fq.g++}
+   if(e.res==='save')o.saves++;if(e.res==='block')o.blocks++;if(e.res==='miss')o.miss++;
+   const ty=o.type[e.type]||o.type.set;ty.s++;if(gl)ty.g++;
+   if(g){const zz=o.zone[g.z]||(o.zone[g.z]={s:0,g:0});zz.s++;if(gl)zz.g++;o.side[g.side]++;if(g.far){o.far.s++;if(gl)o.far.g++}}
+   if((e.res==='goal'||e.res==='save')&&cellOf(e)!=null){o.course[cellOf(e)]++;if(e.cu!=null)o.cpts.push({u:e.cu,v:e.cv,r:e.res})}
+   if(p){p.s++;if(gl)p.g++;if(p[e.res]!==undefined&&!gl)p[e.res]++}
+  }else if(e.res==='to'){o.to++;if(g)o.toZone[g.z]=(o.toZone[g.z]||0)+1;if(p){p.to++}}
+  else if(e.res==='pk'){o.pk++;if(p)p.pk++}
+  else if(e.res==='susp'){o.susp++;if(p)p.susp++}
+  else if(e.res==='steal'){o.steal++;if(g)o.stealZone[g.z]=(o.stealZone[g.z]||0)+1}
+ }
+ return{a,d,pls:Object.values(a.pl).sort((x,y)=>y.s-x.s||y.g-x.g||x.n-y.n)};
+}
+const MINN=5; /* これ未満の本数は率の比較に使わない */
+const rate=(g,s)=>s?pct(g,s)+'%'+(s<MINN?'※':''):'-';
+/* 最も多いもの（同数はすべて挙げる。多すぎるときは null） */
+function tops(arr,val,name){const mx=Math.max(0,...arr.map(val));if(!mx)return null;const a=arr.filter(x=>val(x)===mx);return a.length>3?null:{n:mx,e:a.length>1?'各':'',t:a.map(name).join('・')}}
+const topZone=o=>tops(Object.entries(o),x=>x[1],x=>ZN[x[0]]);
+function zoneList(o){return Object.entries(o.zone).map(([k,v])=>({k,s:v.s,g:v.g})).sort((x,y)=>zsort(x.k)-zsort(y.k))}
+function sideLine(o){const {L,C,R}=o.side,T=L+C+R;return T?`左右の割合：左${pct(L,T)}%（${L}本）・中央${pct(C,T)}%（${C}本）・右${pct(R,T)}%（${R}本）。`:null}
+function courseText(o){
+ const t=o.course.reduce((x,y)=>x+y,0);if(t<MINN)return null;
+ const m=tops(o.course.map((n,i)=>({n,i})),x=>x.n,x=>CN[x.i]);
+ const row=k=>o.course[k*3]+o.course[k*3+1]+o.course[k*3+2],col=k=>o.course[k]+o.course[k+3]+o.course[k+6];
+ return`枠内シュートのコース（${t}本）：${m?`最多は${m.t}（${m.e}${m.n}本）。`:''}上段${pct(row(0),t)}%・中段${pct(row(1),t)}%・下段${pct(row(2),t)}%、左${pct(col(0),t)}%・中央${pct(col(1),t)}%・右${pct(col(2),t)}%。`;
+}
+/* 率の最高と最低（MINN本以上が2つ以上あるとき）。シュート1本の結果で順位が入れ替わる（並ぶ）なら「大きな差はない」 */
+function hiLo(list,label){
+ const e=list.filter(x=>x.s>=MINN).sort((x,y)=>y.g/y.s-x.g/x.s);if(e.length<2)return null;
+ const b=e[0],w=e[e.length-1],rb=b.g/b.s,rw=w.g/w.s;
+ if(rb===rw)return`${label}（${MINN}本以上で比較）：差はない（どれも${pct(b.g,b.s)}%）。`;
+ if((b.g-1)/b.s<=rw+1e-9||(w.g+1)/w.s>=rb-1e-9)return`${label}（${MINN}本以上で比較）：大きな差はない。最高は${b.t}の${pct(b.g,b.s)}%（${b.g}/${b.s}）、最低は${w.t}の${pct(w.g,w.s)}%（${w.g}/${w.s}）だが、シュート1本の結果で入れ替わる差。`;
+ return`${label}（${MINN}本以上で比較）：最高は${b.t}の${pct(b.g,b.s)}%（${b.g}/${b.s}）、最低は${w.t}の${pct(w.g,w.s)}%（${w.g}/${w.s}）。`;
+}
+const zItems=o=>zoneList(o).filter(z=>z.s).map(z=>({t:ZN[z.k],s:z.s,g:z.g}));
+const fItems=f=>Object.entries(f).map(([k,v])=>({t:FL(k),s:v.s,g:v.g}));
+function shotTrends(o){
+ const t=[],z=zItems(o),n=z.reduce((q,x)=>q+x.s,0),m=tops(z,x=>x.s,x=>x.t);
+ if(m)t.push(`シュートが最も多い位置：${m.t}（${m.e}${m.n}本、位置を記録した${n}本のうち${m.e}${pct(m.n,n)}%）。`);
+ t.push(hiLo(z,'位置別の決定率'),sideLine(o));
+ if(o.far.s)t.push(`9m超の遠距離シュート：${o.far.s}本、得点${o.far.g}（決定率${rate(o.far.g,o.far.s)}）。`);
+ const f=o.type.fast,s7=o.type['7m'];
+ if(f.s)t.push(`速攻のシュート：${f.s}本（全体の${pct(f.s,o.shots)}%）、得点${f.g}（決定率${rate(f.g,f.s)}）。`);
+ if(s7.s)t.push(`7mスロー：${s7.s}本中${s7.g}本成功。`);
+ return t;
+}
+function attackTexts(a,pls){
+ if(!a.shots&&!a.to&&!a.pk&&!a.susp)return['攻撃の記録がありません。'];
+ const t=[];
+ if(a.shots)t.push(`シュート${a.shots}本、得点${a.goals}点（決定率${rate(a.goals,a.shots)}）。`);
+ t.push(...shotTrends(a));
+ const ms=tops(pls,x=>x.s,x=>'#'+x.n),mg=tops(pls,x=>x.g,x=>'#'+x.n),mt=tops(pls,x=>x.to,x=>'#'+x.n);
+ if(ms)t.push(`シュートが最も多い選手：${ms.t}（${ms.e}${ms.n}本）。`);
+ if(mg)t.push(`得点が最も多い選手：${mg.t}（${mg.e}${mg.n}点）。`);
+ t.push(hiLo(pls.map(p=>({t:'#'+p.n,s:p.s,g:p.g})),'選手別の決定率'));
+ if(a.to){const z=topZone(a.toZone);t.push(`ターンオーバー：${a.to}回。${z?`最も多い位置は${z.t}（${z.e}${z.n}回）。`:''}${mt?`最も多い選手は${mt.t}（${mt.e}${mt.n}回）。`:''}`)}
+ t.push(hiLo(fItems(a.formS),'相手のDF隊形別の決定率'),courseText(a));
+ return t.filter(Boolean);
+}
+function defenseTexts(d){
+ if(!d.shots&&!d.steal)return['守備の記録がありません。'];
+ const t=[];
+ if(d.shots)t.push(`被シュート${d.shots}本、失点${d.goals}点（相手の決定率${rate(d.goals,d.shots)}）。`);
+ if(d.saves+d.goals)t.push(`GKのセーブ率：${rate(d.saves,d.saves+d.goals)}（枠内シュート${d.saves+d.goals}本中${d.saves}本）。`);
+ t.push(...shotTrends(d));
+ const zg=tops(zItems(d),x=>x.g,x=>x.t);if(zg)t.push(`失点が最も多い位置：${zg.t}（${zg.e}${zg.n}点）。`);
+ if(d.steal){const z=topZone(d.stealZone);t.push(`ボール奪取：${d.steal}回。${z?`最も多い位置は${z.t}（${z.e}${z.n}回）。`:''}`)}
+ const dp=Object.values(d.dpl),b=tops(dp,x=>x.block,x=>'#'+x.n),k=tops(dp,x=>x.steal,x=>'#'+x.n);
+ if(b)t.push(`ブロックが最も多い選手：${b.t}（${b.e}${b.n}回）。`);
+ if(k)t.push(`ボール奪取が最も多い選手：${k.t}（${k.e}${k.n}回）。`);
+ t.push(courseText(d));
+ return t.filter(Boolean);
+}
+
+/* =================== レポート描画(Canvas→PDF) =================== */
+const PW=1240,PH=1754,MG=80;
+class Doc{
+ constructor(){this.pages=[];this.newPage()}
+ newPage(){const c=document.createElement('canvas');c.width=PW;c.height=PH;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,PW,PH);g.textBaseline='top';this.pages.push(c);this.g=g;this.y=MG}
+ ensure(h){if(this.y+h>PH-MG-10)this.newPage()}
+ font(sz,b){this.g.font=`${b?'700 ':''}${sz}px ${FONT}`}
+ tx(s,x,y,sz,col,b,al){this.font(sz,b);this.g.fillStyle=col||'#1b2733';this.g.textAlign=al||'left';this.g.fillText(s,x,y);this.g.textAlign='left'}
+ fit(s,x,y,sz,col,b,maxW=PW-2*MG){this.font(sz,b);const w=this.g.measureText(s).width;this.tx(s,x,y,w>maxW?Math.max(13,Math.floor(sz*maxW/w)):sz,col,b)}
+ wrap(s,maxW,sz,b){
+  this.font(sz,b);const out=[];let line='';
+  for(const ch of s.match(/[（「『(]*(?:[#0-9.%\-]+[本回点%※]*|[\s\S])/gu)||[]){
+   if(this.g.measureText(line+ch).width>maxW&&line&&!'、。，．）」』,.!?！？)%'.includes(ch[0])){out.push(line);line=ch}else line+=ch;
+  }
+  if(line)out.push(line);return out;
+ }
+ h2(s,col,need){this.ensure(need||230);this.g.fillStyle=col||'#0b3d6e';this.g.fillRect(MG,this.y+2,10,40);this.tx(s,MG+24,this.y,34,'#0b3d6e',true);this.y+=62}
+ bullets(arr,sz=25){
+  const lh=sz*1.5,w=PW-2*MG-34;
+  for(const raw of arr){
+   // <b>タグを除去して太字なしで描画(簡易)
+   const plain=raw.replace(/<\/?b>/g,'');
+   const lines=this.wrap(plain,w,sz);
+   this.ensure(lines.length*lh+10);
+   this.g.fillStyle='#0b3d6e';this.g.beginPath();this.g.arc(MG+10,this.y+sz*.6,6,0,7);this.g.fill();
+   lines.forEach((l,i)=>this.tx(l,MG+34,this.y+i*lh,sz,'#1b2733'));
+   this.y+=lines.length*lh+10;
+  }
+  this.y+=10;
+ }
+ kpis(items){
+  this.ensure(140);const n=items.length,gap=14,w=(PW-2*MG-gap*(n-1))/n;
+  items.forEach((it,i)=>{
+   const x=MG+i*(w+gap);this.g.fillStyle='#eef3f9';this.g.fillRect(x,this.y,w,118);
+   this.tx(it.l,x+w/2,this.y+12,21,'#556',false,'center');
+   this.tx(it.v,x+w/2,this.y+44,46,it.c||'#0b3d6e',true,'center');
+   if(it.sub)this.tx(it.sub,x+w/2,this.y+94,18,'#778',false,'center');
+  });
+  this.y+=140;
+ }
+ table(x,cols,rows,o={}){
+  const rh=o.rh||42,sz=o.sz||22,g=this.g;let tw=cols.reduce((s,c)=>s+c.w,0);
+  let cx=x;g.fillStyle='#0b3d6e';g.fillRect(x,this.y,tw,rh);
+  cols.forEach(c=>{this.tx(c.t,c.al==='l'?cx+10:cx+c.w/2,this.y+(rh-sz)/2-1,sz-2,'#fff',true,c.al==='l'?'left':'center');cx+=c.w});
+  let y=this.y+rh;
+  rows.forEach((r,i)=>{
+   g.fillStyle=o.hi&&o.hi(r,i)?'#fff1c9':(i%2?'#f3f6fa':'#fff');g.fillRect(x,y,tw,rh);
+   cx=x;
+   r.forEach((v,j)=>{
+    const c=cols[j];
+    if(v&&typeof v==='object'){
+     g.fillStyle='#d6e4f3';g.fillRect(cx+8,y+rh/2-9,c.w-16,18);g.fillStyle=v.col||'#2c7fb8';g.fillRect(cx+8,y+rh/2-9,(c.w-16)*Math.min(1,v.bar),18);
+     this.tx(v.t,cx+c.w/2,y+(rh-sz)/2-1,sz-4,'#111',true,'center');
+    }else this.tx(String(v),c.al==='l'?cx+10:cx+c.w/2,y+(rh-sz)/2-1,sz,'#1b2733',false,c.al==='l'?'left':'center');
+    cx+=c.w;
+   });
+   y+=rh;
+  });
+  g.strokeStyle='#c8d3e0';g.lineWidth=1.5;g.strokeRect(x,this.y,tw,y-this.y);
+  const bottom=y;this.y=y;return bottom;
+ }
+}
+/* 場所ごとの色分け：得点・失点が多いほど濃い。数字は「点数」と「本数」 */
+const ZKEY=['O1','B1','B2','B3','B4','B5','O6'];
+const ZLAB={O1:[25,76,24],B1:[27,168,28],B2:[80,310,46],B3:[200,330,46],B4:[320,310,46],B5:[373,168,28],O6:[375,76,24]};
+function heatFill(g,o,mode){
+ const mx=Math.max(1,...Object.values(o.zone).map(z=>z.g)),ex=ANG.map((_,k)=>{const q=rayExit(k);return[q.x,q.y]});
+ const edge=[[0,20],...ex,[400,20]];
+ ZKEY.forEach((k,i)=>{
+  const z=o.zone[k];if(!z||!z.g)return;
+  const a=edge[i],b=edge[i+1];
+  g.beginPath();g.moveTo(...GOALC);g.lineTo(...a);
+  if(a[0]<=.5&&b[1]>=427)g.lineTo(0,430);
+  if(a[1]>=427)g.lineTo(a[0],430);
+  if(b[1]>=427)g.lineTo(b[0],430);
+  if(b[0]>=399.5&&a[1]>=427)g.lineTo(400,430);
+  g.lineTo(...b);g.closePath();
+  g.fillStyle=`rgba(${mode==='D'?'215,48,39':'26,152,80'},${.1+.6*(z.g/mx)**1.5})`;g.fill();
+ });
+}
+function heatLabel(g,o,mode){
+ g.textAlign='center';g.textBaseline='alphabetic';g.lineJoin='round';
+ const put=(t,x,y,sz,c)=>{g.font=`800 ${sz}px ${FONT}`;g.strokeStyle='#fff';g.lineWidth=sz>30?7:4.5;g.strokeText(t,x,y);g.fillStyle=c;g.fillText(t,x,y)};
+ ZKEY.forEach(k=>{
+  const z=o.zone[k];if(!z||!z.s)return;const[x,y,sz]=ZLAB[k];
+  put(z.g+'点',x,y,sz,z.g?(mode==='D'?'#a81a12':'#0c6b35'):'#667');
+  put(z.s+'本中',x,y+(sz>30?24:15),sz>30?18:12.5,'#333');
+ });
+ const s7=o.type['7m'];if(s7.s)put(`7mスロー ${s7.g}点（${s7.s}本中）`,200,418,16,'#333');
+ g.textAlign='left';g.textBaseline='top';
+}
+function drawCourtC(g,x0,y0,s,events,legend,extra,heat){
+ g.save();g.translate(x0,y0);const k=s/20;g.scale(k,k);
+ g.beginPath();g.rect(0,0,400,430);g.clip();
+ g.fillStyle=heat?'#f7f8fa':'#dfeaf6';g.fillRect(0,0,400,430);
+ if(heat)heatFill(g,heat,legend);
+ g.fillStyle=heat?'#dde2ea':legend==='D'?'#9dbfe6':'#f0a9a0';g.fill(new Path2D(P6+'Z'));
+ g.strokeStyle='#111';g.lineWidth=3;g.stroke(new Path2D(P6));
+ g.lineWidth=2.5;g.setLineDash([9,7]);g.stroke(new Path2D(P9));g.setLineDash([]);
+ g.beginPath();g.moveTo(190,160);g.lineTo(210,160);g.lineWidth=3;g.stroke();
+ g.strokeStyle='#111';g.lineWidth=2;g.beginPath();g.moveTo(0,20);g.lineTo(400,20);g.stroke();
+ g.fillStyle='#fff';g.fillRect(170,6,60,14);g.strokeRect(170,6,60,14);
+ g.lineWidth=4;g.strokeRect(0,0,400,430);
+ if(!extra){
+  g.strokeStyle='rgba(0,0,0,.45)';g.lineWidth=1.6;g.setLineDash([2,6]);
+  ANG.forEach((_,k)=>{const q=rayExit(k),t0=rayStart(k);g.beginPath();g.moveTo(GOALC[0]+t0*q.sn,GOALC[1]+t0*q.cs);g.lineTo(q.x,q.y);g.stroke()});
+  g.setLineDash([]);g.fillStyle='#444';g.font='700 13px '+FONT;g.textAlign='center';g.textBaseline='alphabetic';
+  ANG.forEach((_,k)=>{const[x,y]=maiPos(k);g.strokeStyle='#fff';g.lineWidth=3.5;g.strokeText(MAI[k]+'枚目',x,y);g.fillText(MAI[k]+'枚目',x,y)});g.textAlign='left';g.textBaseline='top';
+ }
+ events.forEach(e=>{
+  if(e.x==null||e.type==='7m')return;
+  const c=RC(e),r=heat?6:7;
+  if(e.res==='to'){g.strokeStyle=c;g.lineWidth=4;g.beginPath();g.moveTo(e.x-r,e.y-r);g.lineTo(e.x+r,e.y+r);g.moveTo(e.x-r,e.y+r);g.lineTo(e.x+r,e.y-r);g.stroke()}
+  else{g.beginPath();g.arc(e.x,e.y,r,0,7);if(e.res==='miss'){g.fillStyle='#fff';g.fill();g.strokeStyle=c;g.lineWidth=3;g.stroke()}else{g.fillStyle=c;g.globalAlpha=.85;g.fill();g.globalAlpha=1;g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke()}}
+ });
+ if(heat)heatLabel(g,heat,legend);
+ if(extra)extra(g);g.restore();
+}
+function legendC(doc,x,y,mode){
+ const g=doc.g;
+ const items=mode==='A'?[['goal','ゴール'],['save','GKセーブ'],['block','ブロック'],['miss','枠外・ポスト']]:[['goal','失点'],['save','GKセーブ'],...(doc.dBlock?[['block','ブロック']]:[]),['miss','枠外・ポスト']];
+ let cx=x;
+ items.forEach(([k,l])=>{
+  g.beginPath();g.arc(cx+9,y+11,8,0,7);
+  if(k==='miss'){g.fillStyle='#fff';g.fill();g.strokeStyle=RCOL[k];g.lineWidth=3;g.stroke()}else{g.fillStyle=RC({mode,res:k});g.fill()}
+  doc.tx(l,cx+22,y,19,'#445');cx+=g.measureText(l).width+34});
+ const y2=y+32;
+ if(mode==='A'){
+  g.strokeStyle=RCOL.to;g.lineWidth=4;g.beginPath();g.moveTo(x+2,y2+4);g.lineTo(x+16,y2+18);g.moveTo(x+2,y2+18);g.lineTo(x+16,y2+4);g.stroke();
+  doc.tx('赤いバツ＝ターンオーバー（ミス）',x+26,y2,19,'#445');
+ }else{
+  g.beginPath();g.arc(x+9,y2+11,8,0,7);g.fillStyle=RCOL.steal;g.fill();
+  doc.tx('緑の丸＝ボール奪取',x+26,y2,19,'#445');
+ }
+}
+function mapSection(doc,o,events,mode){
+ doc.ensure(660);
+ const y0=doc.y,s=22,cw=20*s,ch=21.5*s;
+ drawCourtC(doc.g,MG,y0,s,events.filter(e=>e.mode===mode),mode,null,o);
+ doc.g.strokeStyle='#111';doc.g.lineWidth=2;
+ doc.tx(`色が濃い＝${mode==='D'?'失点':'得点'}が多い（攻撃側から見た向き）`,MG,y0+ch+8,19,'#667');
+ legendC(doc,MG,y0+ch+36,mode);
+ const x=MG+cw+36,w=PW-MG-x;
+ const cols=[{t:'DF基準の位置',w:w*.40,al:'l'},{t:'本数',w:w*.12},{t:mode==='D'?'失点':'得点',w:w*.12},{t:'決定率',w:w*.14},{t:'本数の割合',w:w*.22}];
+ const zl=zoneList(o).filter(z=>z.s>0),tot=zl.reduce((q,z)=>q+z.s,0),zmax=Math.max(0,...zl.map(z=>z.g));
+ const rows=zl.map(z=>[ZN[z.k],z.s,z.g,rate(z.g,z.s),{bar:tot?z.s/tot:0,t:pct(z.s,tot)+'%'}]);
+ rows.push(['9m超の遠距離',o.far.s,o.far.g,rate(o.far.g,o.far.s),{bar:tot?o.far.s/tot:0,t:pct(o.far.s,tot)+'%',col:'#e67e00'}]);
+ const ys=doc.y;doc.y=y0;
+ doc.table(x,cols,rows,{rh:Math.min(40,Math.floor(330/Math.max(1,rows.length))),sz:20,hi:(r,i)=>i<zl.length&&r[2]===zmax&&zmax>0});
+ // コース（ゴール図）
+ const cy=doc.y+22;
+ doc.tx(mode==='A'?'シュートコース（枠内のみ・正面から）':'相手シュートのコース（枠内のみ・正面から）',x,cy,22,'#0b3d6e',true);
+ const gx=x,gy=cy+38,gw=270,gh=150,mx=Math.max(1,...o.course),g=doc.g;
+ g.fillStyle='#1E4F8F';g.fillRect(gx-8,gy-8,gw+16,gh+8);
+ for(let k=0;k<9;k++){
+  const cx=gx+(k%3)*gw/3,cyy=gy+Math.floor(k/3)*gh/3,a=o.course[k]/mx;
+  g.fillStyle=`rgba(255,194,26,${a*.85})`;g.fillRect(cx,cyy,gw/3,gh/3);
+  g.strokeStyle='rgba(255,255,255,.6)';g.lineWidth=1.5;g.strokeRect(cx,cyy,gw/3,gh/3);
+ }
+ g.lineWidth=8;g.strokeStyle='#D8323A';g.beginPath();g.moveTo(gx-4,gy+gh);g.lineTo(gx-4,gy-4);g.lineTo(gx+gw+4,gy-4);g.lineTo(gx+gw+4,gy+gh);g.stroke();
+ o.cpts.forEach(p=>{g.beginPath();g.arc(gx+p.u*gw,gy+p.v*gh,4.5,0,7);g.fillStyle=RC({mode,res:p.r});g.globalAlpha=.8;g.fill();g.globalAlpha=1;g.lineWidth=1.5;g.strokeStyle='#fff';g.stroke()});
+ for(let k=0;k<9;k++){const cx=gx+(k%3)*gw/3,cyy=gy+Math.floor(k/3)*gh/3;g.fillStyle='rgba(0,0,0,.45)';g.fillRect(cx+gw/6-18,cyy+gh/6-15,36,30);doc.tx(String(o.course[k]),cx+gw/6,cyy+gh/6-13,24,'#fff',true,'center')}
+ [['goal',mode==='A'?'ゴール':'失点'],['save','GKセーブ']].forEach(([k,l],i)=>{const yy=gy+gh/2-44+i*30;g.beginPath();g.arc(gx+gw+32,yy+10,8,0,7);g.fillStyle=RC({mode,res:k});g.fill();doc.tx(l,gx+gw+48,yy,19,'#556')});
+ doc.tx('数字＝本数',gx+gw+24,gy+gh/2+18,19,'#556');
+ doc.y=Math.max(y0+ch+110,gy+gh+34);
+}
+function buildReport(m){
+ const R=analyze(m),a=R.a,d=R.d,pls=R.pls,doc=new Doc(),g=doc.g;
+ doc.dBlock=d.blocks>0;
+ g.fillStyle='#0b3d6e';g.fillRect(0,0,PW,170);
+ doc.tx('スカウティングレポート',MG,36,50,'#fff',true);
+ doc.fit(`${m.team}  vs  ${m.opp||'-'}　　${m.date}`,MG,106,28,'#dbe8f7');
+ doc.y=205;
+ doc.fit(`記録者：${m.rec||'未入力'}　／　分析対象：${m.team}　／　記録 ${m.events.length}件　／　得点 ${a.goals} － 失点 ${d.goals}`,MG,doc.y,24,'#445');doc.y+=50;
+ doc.h2('攻撃の数字');
+ doc.kpis([{l:'シュート',v:a.shots},{l:'得点',v:a.goals,c:'#1a9850'},{l:'決定率',v:rate(a.goals,a.shots)},{l:'ターンオーバー',v:a.to,c:'#d73027'},{l:'7m獲得',v:a.pk,c:'#e67e00'},{l:'速攻シュート',v:a.type.fast.s}]);
+ doc.y+=16;
+ doc.h2('攻撃：どこから得点したか',null,730);
+ mapSection(doc,a,m.events.filter(e=>e.mode==='A'&&(SHOT.includes(e.res)||e.res==='to')),'A');
+const fsA=Object.entries(a.formS).sort((x,y)=>y[1].s-x[1].s);
+ if(fsA.length){
+  doc.ensure(60+fsA.length*40+60);doc.tx('相手のDF隊形別のシュート',MG,doc.y,26,'#0b3d6e',true);doc.y+=40;
+  doc.table(MG,[{t:'相手の守備隊形',w:240,al:'l'},{t:'シュート',w:160},{t:'得点',w:140},{t:'決定率',w:160}],fsA.map(([f,v])=>[FL(f),v.s,v.g,rate(v.g,v.s)]),{rh:40,sz:21});doc.y+=24;
+ }
+ /* 行の高さを詰めても収まらなければ、表ごと次のページへ */
+ const room=()=>Math.floor((PH-MG-20-doc.y-62)/(pls.length+1));
+ if(room()<30)doc.newPage();
+ const prh=Math.max(28,Math.min(38,room()));
+ doc.h2('選手別データ',null,100);
+ const maxS=pls[0]?pls[0].s:0;
+ const cols=[{t:'背番号',w:110},{t:'ポジション',w:140},{t:'シュート',w:130},{t:'得点',w:110},{t:'決定率',w:130},{t:'セーブ',w:110},{t:'ブロック',w:120},{t:'枠外',w:100},{t:'TO',w:90},{t:'7m獲得',w:110},{t:'退場',w:90}];
+ const sc=(PW-2*MG)/cols.reduce((s,c)=>s+c.w,0);cols.forEach(c=>c.w*=sc);
+ const rows=[...pls].sort((x,y)=>y.s-x.s||y.to-x.to).map(p=>['#'+p.n,posOf(m,p.n)||'-',p.s,p.g,rate(p.g,p.s),p.save,p.block,p.miss,p.to,p.pk,p.susp]);
+ if(rows.length){
+  let i=0;while(i<rows.length){const n=Math.max(3,Math.floor((PH-MG-10-doc.y)/prh)-1);doc.table(MG,cols,rows.slice(i,i+n),{rh:prh,sz:Math.min(21,prh-9),hi:(r,k)=>i+k===0&&maxS>0});i+=n;if(i<rows.length)doc.newPage()}
+ }else doc.bullets(['選手のデータがありません。']);
+ doc.y+=30;
+ doc.h2('守備の数字','#d73027');
+ doc.kpis([{l:'被シュート',v:d.shots},{l:'失点',v:d.goals,c:'#d73027'},{l:'GKセーブ',v:d.saves,c:'#2c7fb8'},...(d.blocks?[{l:'ブロック',v:d.blocks,c:'#7b3294'}]:[]),{l:'ボール奪取',v:d.steal,c:'#1a9850'},{l:'GKセーブ率',v:rate(d.saves,d.saves+d.goals)}]);
+ doc.y+=16;
+ doc.h2('守備：どこから失点したか','#d73027',730);
+ mapSection(doc,d,m.events.filter(e=>e.mode==='D'&&(SHOT.includes(e.res)||e.res==='steal')),'D');
+ const fe=Object.entries(d.form).sort((x,y)=>y[1].n-x[1].n);
+ if(fe.length){
+  doc.ensure(60+fe.length*40+10);
+  doc.tx('守備隊形別の記録',MG,doc.y,26,'#0b3d6e',true);doc.y+=40;
+  const fc=[{t:'隊形',w:160,al:'l'},{t:'記録数',w:140},{t:'失点',w:140},{t:'失点率',w:160},{t:'ボール奪取',w:160}];
+  doc.table(MG,fc,fe.map(([f,v])=>[FL(f),v.n,v.g,rate(v.g,v.n),v.steal]),{rh:40,sz:21});doc.y+=20;
+ }
+const topF=fe.length?fe[0][0]:null;
+ if(topF&&DFPOS[topF]&&((m.df&&m.df[topF])||[]).some(n=>n!=null)){
+  doc.ensure(290);const y0=doc.y,dh=200;   /* 図はDFのいる上半分だけ */
+  doc.tx(`自チームの守備配置（${FL(topF)}・背番号）`,MG,y0,26,'#0b3d6e',true);
+  const as=(m.df&&m.df[topF])||[];
+  doc.g.save();doc.g.beginPath();doc.g.rect(MG-2,y0+44,324,dh+2);doc.g.clip();
+  drawCourtC(doc.g,MG,y0+46,16,[],'D',g2=>{DFPOS[topF].forEach(([x,y],i)=>{g2.beginPath();g2.arc(x,y,16,0,7);g2.fillStyle=as[i]!=null?'#1f4e9c':'#9fb3cc';g2.fill();g2.strokeStyle='#fff';g2.lineWidth=3;g2.stroke();g2.fillStyle='#fff';g2.font='700 19px '+FONT;g2.textAlign='center';g2.textBaseline='middle';g2.fillText(as[i]!=null?as[i]:'?',x,y+1);});g2.textAlign='left';g2.textBaseline='top'});
+  doc.g.restore();doc.g.strokeStyle='#111';doc.g.lineWidth=2;doc.g.strokeRect(MG,y0+46,320,dh);
+  const dpA=Object.values(d.dpl).sort((x,y)=>(y.block+y.steal)-(x.block+x.steal)||x.n-y.n).slice(0,8);
+  const tx0=MG+350;doc.y=y0+46;
+  if(dpA.length)doc.table(tx0,[{t:'守備者',w:150},...(d.blocks?[{t:'ブロック',w:190}]:[]),{t:'ボール奪取',w:190}],dpA.map(p=>['#'+p.n,...(d.blocks?[p.block]:[]),p.steal]),{rh:40,sz:21});
+  else doc.tx('守備者（背番号）の記録はありません。',tx0,y0+60,22,'#778');
+  doc.y=Math.max(doc.y,y0+46+dh)+24;
+ }
+ doc.ensure(40);doc.tx(NOTE,MG,doc.y,19,'#778');
+ doc.y+=44;memoBox(doc,true);
+ if(repTrend)trendPage(doc,[['数的傾向：攻撃',null,attackTexts(a,pls)],['数的傾向：守備','#d73027',defenseTexts(d)]]);
+ doc.pages.forEach((c,i)=>{const gg=c.getContext('2d');gg.textBaseline='top';gg.fillStyle='#889';gg.font=`18px ${FONT}`;gg.textAlign='center';gg.fillText(`記録者：${m.rec||'未入力'}　　${m.team} vs ${m.opp||'-'}　${i+1} / ${doc.pages.length}`,PW/2,PH-56,PW-2*MG)});
+ return finish(doc);
+}
+/* =================== 選手別レポート =================== */
+function playerEvents(m,n){return m.events.filter(e=>e.mode==='A'&&e.num===n)}
+function playerTexts(n,pa,ta,m){
+ const t=[];
+ if(!pa.shots)t.push('シュートの記録がありません。');
+ else{
+  t.push(`シュート${pa.shots}本、得点${pa.goals}点（決定率${rate(pa.goals,pa.shots)}）。チーム全体の決定率は${rate(ta.goals,ta.shots)}。`);
+  t.push(`チームのシュート${ta.shots}本のうち${pct(pa.shots,ta.shots)}%を打った。`);
+  t.push(`結果の内訳：ゴール${pa.goals}／GKセーブ${pa.saves}／ブロック${pa.blocks}／枠外・ポスト${pa.miss}。`);
+ }
+ t.push(...shotTrends(pa),courseText(pa),hiLo(fItems(pa.formS),'相手のDF隊形別の決定率'));
+ if(pa.to){const z=topZone(pa.toZone);t.push(`ターンオーバー：${pa.to}回。${z?`最も多い位置は${z.t}（${z.e}${z.n}回）。`:''}`)}
+ return t.filter(Boolean);
+}
+function buildPlayerReport(m,n){
+ const evs=playerEvents(m,n),pm={events:evs},pa=analyze(pm).a,ta=analyze(m).a,doc=new Doc(),g=doc.g;
+ g.fillStyle='#8f2f2f';g.fillRect(0,0,PW,170);
+ doc.tx(`#${n}  ${posOf(m,n)?posOf(m,n)+'  ':''}選手別レポート`,MG,36,56,'#fff',true);
+ doc.fit(`${m.team}　vs ${m.opp||'-'}　　${m.date}`,MG,112,27,'#f3d9d9');
+ doc.y=205;
+ doc.fit(`記録者：${m.rec||'未入力'}　／　記録 ${evs.length}件（攻撃での記録）`,MG,doc.y,24,'#445');doc.y+=50;
+ doc.h2('この選手の数字','#8f2f2f');
+ doc.kpis([{l:'シュート',v:pa.shots},{l:'得点',v:pa.goals,c:'#1a9850'},{l:'決定率',v:rate(pa.goals,pa.shots),sub:`チーム ${pct(ta.goals,ta.shots)}%`},{l:'ターンオーバー',v:pa.to,c:'#d73027'},{l:'7m獲得',v:pa.pk,c:'#e67e00'},{l:'7mスロー',v:pa.type['7m'].s?`${pa.type['7m'].g}/${pa.type['7m'].s}`:'-'}]);
+ doc.y+=16;
+ doc.h2('シュート位置とコース','#8f2f2f',730);
+ mapSection(doc,pa,evs.filter(e=>SHOT.includes(e.res)||e.res==='to'),'A');
+ const fsA=Object.entries(pa.formS).sort((x,y)=>y[1].s-x[1].s);
+ if(fsA.length){
+  doc.ensure(60+fsA.length*40+60);doc.tx('相手のDF隊形別のシュート',MG,doc.y,26,'#0b3d6e',true);doc.y+=40;
+  doc.table(MG,[{t:'相手の守備隊形',w:240,al:'l'},{t:'シュート',w:160},{t:'得点',w:140},{t:'決定率',w:160}],fsA.map(([f,v])=>[FL(f),v.s,v.g,rate(v.g,v.s)]),{rh:40,sz:21});doc.y+=24;
+ }
+ // シュート一覧（直近の細かい記録）
+ const sh=evs.filter(e=>SHOT.includes(e.res)&&e.type!=='7m'&&e.x!=null).slice().reverse();
+ if(sh.length){
+  doc.ensure(120);doc.tx('シュート一覧（位置・結果・コース）',MG,doc.y,26,'#0b3d6e',true);doc.y+=40;
+  const cols=[{t:'No.',w:70},{t:'位置',w:330,al:'l'},{t:'結果',w:150},{t:'種類',w:120},{t:'コース',w:150},{t:'相手DF',w:150}];
+  const sc=(PW-2*MG)/cols.reduce((x,c)=>x+c.w,0);cols.forEach(c=>c.w*=sc);
+  const rows=sh.map((e,i)=>{const gg=geo(e.x,e.y);return[i+1,ZN[gg.z]+(gg.far?'（9m超）':''),RLAB('A',e.res),TLAB[e.type]||'',cellOf(e)!=null?CN[cellOf(e)]:'-',e.form?FL(e.form):'-']});
+  let k=0;
+  while(k<rows.length){doc.ensure(36*3+60);const per=Math.max(3,Math.floor((PH-MG-doc.y-80)/36)-1);doc.table(MG,cols,rows.slice(k,k+per),{rh:36,sz:20});k+=per;if(k<rows.length)doc.newPage()}
+  doc.y+=24;
+ }
+ doc.ensure(40);doc.tx(NOTE,MG,doc.y,19,'#778');
+ doc.y+=44;memoBox(doc,false);
+ if(repTrend)trendPage(doc,[[`数的傾向：#${n}`,'#8f2f2f',playerTexts(n,pa,ta,m)]]);
+ doc.pages.forEach((c,i)=>{const gg=c.getContext('2d');gg.textBaseline='top';gg.fillStyle='#889';gg.font=`18px ${FONT}`;gg.textAlign='center';gg.fillText(`記録者：${m.rec||'未入力'}　　${m.team} #${n}　${i+1} / ${doc.pages.length}`,PW/2,PH-56,PW-2*MG)});
+ return finish(doc);
+}
+let repSel='team',repTrend=false;
+const NOTE='※＝5本未満。1本の成否で率が大きく変わるため、比べるときは注意する。';
+function trendPage(doc,parts){doc.newPage();doc.trend=doc.pages.length-1;parts.forEach(([h,c,t])=>{doc.h2(h,c);doc.bullets(t)})}
+/* 生徒の記入欄。空きがなければ、must のときだけ次のページに作る */
+function memoBox(doc,must){
+ const bottom=PH-MG-10,need=62+30+3*56;
+ let max=7;if(bottom-doc.y<need){if(!must)return;doc.newPage();max=14}
+ doc.h2('数字から読み取ったこと','#1a7f45',need);
+ doc.tx('どの数字を見て、そう考えたかも書きましょう。',MG,doc.y-8,20,'#667');doc.y+=24;
+ const n=Math.min(max,Math.floor((bottom-doc.y)/56)),g=doc.g;
+ g.strokeStyle='#9aa7b8';g.lineWidth=1.5;
+ for(let i=1;i<=n;i++){g.beginPath();g.moveTo(MG,doc.y+i*56);g.lineTo(PW-MG,doc.y+i*56);g.stroke()}
+ doc.y+=n*56+10;
+}
+/* PDFには数的傾向の文章を入れない（画面での答え合わせ用） */
+function noTrend(f){const t=repTrend;repTrend=false;try{return f()}finally{repTrend=t}}
+function finish(doc){doc.pages.trend=doc.trend;return doc.pages}
+function repPlayers(){return analyze(cur).pls.filter(p=>p.s>0||p.to>0||p.pk>0)}
+function drawRepSel(){
+ const ps=repPlayers();
+ $('#rSel').innerHTML=`<b>表示：</b><button data-p="team" class="${repSel==='team'?'on':''}">チーム全体</button>`+ps.map(p=>`<button data-p="${p.n}" class="${String(repSel)===String(p.n)?'on':''}">#${p.n}<small>${posOf(cur,p.n)} ${p.s}本</small></button>`).join('');
+}
+function renderRep(toTrend){
+ $('#rTrend').textContent=repTrend?'数的傾向を隠す':'数的傾向を表示';
+ const body=$('#repBody');body.innerHTML='<div style="padding:30px">作成中…</div>';drawRepSel();
+ setTimeout(()=>{
+  const pages=repSel==='team'?buildReport(cur):buildPlayerReport(cur,+repSel);
+  body.innerHTML='';pages.forEach(c=>body.appendChild(c));window._pages=pages;const tp=repTrend&&toTrend?body.children[pages.trend]:null;body.scrollTop=tp?tp.offsetTop-body.offsetTop-8:0;
+ },30);
+}
+let repHome=false;
+function openReport(home){
+ if(!cur.events.length){toast('記録がまだありません');return}
+ repHome=home===true;$('#rBack').textContent=repHome?'← 一覧に戻る':'← 記録に戻る';
+ show('report');repSel='team';repTrend=false;renderRep();
+}
+$('#rSel').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;repSel=b.dataset.p;renderRep()};
+$('#rTrend').onclick=()=>{repTrend=!repTrend;renderRep(true)};
+$('#rBack').onclick=()=>{if(repHome){renderHome();show('home')}else{show('scout');renderScout()}};
+
+/* ---------- PDF生成（JPEGページを埋め込み。外部ライブラリ不要） ---------- */
+/* 画像に変えたらキャンバスは手放す（iPadのメモリ対策） */
+function toJpg(c,free){
+ const bin=atob(c.toDataURL('image/jpeg',0.92).split(',')[1]),jpg=new Uint8Array(bin.length);
+ for(let k=0;k<bin.length;k++)jpg[k]=bin.charCodeAt(k);
+ const o={width:c.width,height:c.height,jpg};if(free)c.width=c.height=0;return o;
+}
+function makePDF(canvases){
+ const enc=new TextEncoder(),parts=[],offs=[];let len=0;
+ const push=b=>{if(typeof b==='string')b=enc.encode(b);parts.push(b);len+=b.length};
+ const obj=(n,fn)=>{offs[n]=len;push(`${n} 0 obj\n`);fn();push('\nendobj\n')};
+ const n=canvases.length;
+ push('%PDF-1.4\n');
+ obj(1,()=>push('<< /Type /Catalog /Pages 2 0 R >>'));
+ obj(2,()=>push(`<< /Type /Pages /Kids [${canvases.map((_,i)=>`${3+i*3} 0 R`).join(' ')}] /Count ${n} >>`));
+ canvases.forEach((c,i)=>{
+  const pid=3+i*3,iid=pid+1,cid=pid+2;
+  const jpg=(c.jpg?c:toJpg(c)).jpg;
+  obj(pid,()=>push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 ${iid} 0 R >> >> /Contents ${cid} 0 R >>`));
+  obj(iid,()=>{push(`<< /Type /XObject /Subtype /Image /Width ${c.width} /Height ${c.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`);push(jpg);push('\nendstream')});
+  const cs='q 595.28 0 0 841.89 0 0 cm /Im0 Do Q';
+  obj(cid,()=>push(`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`));
+ });
+ const xref=len,total=3+n*3;
+ push(`xref\n0 ${total}\n0000000000 65535 f \n`);
+ for(let i=1;i<total;i++)push(String(offs[i]).padStart(10,'0')+' 00000 n \n');
+ push(`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+ return new Blob(parts,{type:'application/pdf'});
+}
+/* 記録者_スカウティングしたチーム_日付（選手別・全員まとめは末尾に印を付ける） */
+function pdfName(m,tail){
+ const d=han(m.date).match(/(\d{4})\D(\d{1,2})\D(\d{1,2})/),t=new Date(m.id),p=x=>String(x).padStart(2,'0');
+ const day=d?`${d[1]}-${p(d[2])}-${p(d[3])}`:`${t.getFullYear()}-${p(t.getMonth()+1)}-${p(t.getDate())}`;
+ const c=x=>String(x).replace(/[\\/:*?"<>|\s]+/g,'');
+ return`${c(m.rec||'記録者未入力')}_${c(m.team)}_${day}${tail||''}.pdf`;
+}
+/* iPadでは共有シート（「ファイルに保存」など）、パソコンではダウンロード。files＝[{blob,name}]
+   返り値：ダウンロードしたら true、共有シートに渡したか取りやめたら false */
+async function savePDFs(files){
+ const fs=files.map(f=>new File([f.blob],f.name,{type:'application/pdf'}));
+ if(navigator.maxTouchPoints>0&&navigator.canShare&&navigator.canShare({files:fs})){
+  try{await navigator.share({files:fs});return false}catch(e){if(e.name==='AbortError')return false}
+  /* 作成に時間がかかると、もう一度タップしないと共有シートを開けない */
+  if(!await ask('PDFの準備ができました',`${fs.length}つのPDFを保存します。OKを押して「ファイルに保存」を選んでください。`,false))return false;
+  try{await navigator.share({files:fs});return false}catch(e){if(e.name==='AbortError')return false}
+ }
+ for(let i=0;i<files.length;i++){if(i)await new Promise(r=>setTimeout(r,600));if(!await download(files[i].blob,files[i].name))return false}
+ return true;
+}
+$('#rAll').onclick=async()=>{
+ const b=$('#rAll');if(b.disabled)return;b.disabled=true;
+ try{
+  toast('PDFを作成しています…');
+  const tick=()=>new Promise(r=>setTimeout(r,30));await tick();
+  /* 選手別はシュート3本以上。だれもいなければ記録のある選手全員 */
+  let ps=repPlayers().filter(p=>p.s>=3);if(!ps.length)ps=repPlayers();
+  const team=noTrend(()=>buildReport(cur)).map(c=>toJpg(c,true)),pl=[];
+  for(const p of ps){await tick();pl.push(...noTrend(()=>buildPlayerReport(cur,p.n)).map(c=>toJpg(c,true)))}
+  const files=[{blob:makePDF(team),name:pdfName(cur,'_チーム')}];
+  if(pl.length)files.push({blob:makePDF(pl),name:pdfName(cur,'_選手別')},{blob:makePDF(team.concat(pl)),name:pdfName(cur,'_全員まとめ')});
+  if(await savePDFs(files))toast(files.length===3?'3つのPDFを保存しました':'選手の記録がないため、チームのPDFだけ保存しました');
+ }finally{b.disabled=false}
+};
+$('#rPdf').onclick=async()=>{
+ if(!window._pages)return;
+ const blob=makePDF(noTrend(()=>repSel==='team'?buildReport(cur):buildPlayerReport(cur,+repSel)).map(c=>toJpg(c,true))),name=pdfName(cur,repSel==='team'?'_チーム':'_#'+repSel);
+ if(await savePDFs([{blob,name}]))toast('PDFを保存しました');
+};
+/* 公開したページでは、通信がなくても開けるようにする */
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
+ navigator.serviceWorker.register('sw.js').catch(()=>{});
+ navigator.serviceWorker.ready.then(()=>{$('#offNote').textContent='✔ 通信がなくても開けて、記録できます'});
+}
+renderHome();
+</script>
+</body>
+</html>
