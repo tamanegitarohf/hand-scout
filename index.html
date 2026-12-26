@@ -34,6 +34,23 @@ button{font-family:inherit;cursor:pointer}
 .sm{border:1px solid #b5c1d0;background:#fff;border-radius:8px;padding:9px 12px;font-size:15px}
 .sm.red{color:#c0392b;border-color:#e3a79f}
 .warn{background:#fff3cd;border:1px solid #e6c860;padding:10px;border-radius:8px;font-size:14px;margin-bottom:12px}
+/* 記録者＝紫、分析するチーム＝黄（どの画面でも同じ色） */
+.pick{border:3px solid;border-radius:12px;padding:10px 12px 12px;margin-bottom:10px}
+.pick.r{border-color:#6b3fa0;background:#f4eefb}.pick.t{border-color:#e0a800;background:#fff8dc}
+.card .pick label{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin:0 0 8px;font-size:15px;color:#334}
+.pick label b{font-size:18px;padding:4px 14px;border-radius:20px}
+.pick.r label b{background:#6b3fa0;color:#fff}.pick.t label b{background:#ffd43b;color:#1b2733}
+.card .pick input{font-size:22px;font-weight:700;background:#fff}
+.pick.r input{border:2px solid #6b3fa0}.pick.t input{border:2px solid #e0a800}
+.pick input::placeholder{font-weight:400;color:#99a}
+.who{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;min-width:0}
+.top h1.who{flex:1 1 230px}
+.chip{display:inline-flex;align-items:center;gap:7px;max-width:100%;min-width:0;border-radius:9px;padding:5px 11px;font-size:18px;font-weight:800;line-height:1.3}
+.chip small{font-size:12px;font-weight:700;white-space:nowrap;flex-shrink:0}
+.chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.chip.r{background:#6b3fa0;color:#fff;box-shadow:inset 0 0 0 1.5px #cdb5ea}.chip.t{background:#ffd43b;color:#1b2733}
+.who .vs{font-size:15px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+button.chip{border:0;min-height:44px;font-size:16px;margin-top:6px}
 /* scout */
 .main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 410px;gap:10px;padding:10px;min-height:0}
 .courtbox{background:#fff;border-radius:14px;display:flex;align-items:center;justify-content:center;min-height:0;padding:6px;position:relative}
@@ -122,8 +139,8 @@ dialog::backdrop{background:#0008}
   <div id="storeWarn"></div>
   <div class="card">
    <h2>新しい試合を記録</h2>
-   <label>記録する人の名前</label><input id="fRec" placeholder="例：山田" autocomplete="off">
-   <label>スカウティングする（分析対象の）チーム</label><input id="fTeam" placeholder="例：A高校">
+   <div class="pick r"><label for="fRec"><b>記録する人</b><span>自分の名前</span></label><input id="fRec" placeholder="例：山田" autocomplete="off"></div>
+   <div class="pick t"><label for="fTeam"><b>スカウティングするチーム</b><span>攻撃と守備を記録するチーム</span></label><input id="fTeam" placeholder="例：A高校"></div>
    <label>対戦相手</label><input id="fOpp" placeholder="例：B高校">
    <label>日付・大会名</label><input id="fDate">
    <label>背番号（例：1-16 または 1,2,3,7,10）</label><input id="fRoster" value="1-16">
@@ -150,7 +167,7 @@ dialog::backdrop{background:#0008}
 <div id="scout" class="view">
  <div class="top">
   <button class="tb" id="bBack">← 一覧</button>
-  <h1 id="sTitle"></h1>
+  <h1 id="sTitle" class="who"></h1>
   <span class="score" id="sScore"></span>
   <button class="tb" id="bUndo">↩ 取り消し</button>
   <button class="tb" id="bPos">ポジション</button>
@@ -167,7 +184,7 @@ dialog::backdrop{background:#0008}
 <div id="report" class="view">
  <div class="top">
   <button class="tb" id="rBack">← 記録に戻る</button>
-  <h1>スカウティングレポート</h1>
+  <h1 id="rTitle" class="who"></h1>
   <button class="tb" id="rTrend"></button>
   <button class="tb" id="rPdf">表示中だけPDF</button>
   <button class="tb hot" id="rAll">PDFを3つ保存</button>
@@ -287,12 +304,16 @@ function parseRoster(s){
  });
  return[...set].sort((a,b)=>a-b);
 }
+/* 記録者とチームの色つき表示（記録画面・レポート共通） */
+const chipR=m=>`<span class="chip r"><small>記録者</small><span>${esc(m.rec||'未入力')}</span></span>`;
+const chipT=m=>`<span class="chip t"><small>分析チーム</small><span>${esc(m.team)}</span></span>`;
+const whoHtml=m=>`${chipT(m)}<span class="vs">vs ${esc(m.opp||'-')}</span>${chipR(m)}`;
 function renderHome(){
  $('#fDate').value=$('#fDate').value||new Date().toLocaleDateString('ja-JP');
  $('#storeWarn').innerHTML=store?'':'<div class="warn">⚠ この環境ではデータを端末に保存できません。ページを閉じると記録が消えます。</div>';
  const L=$('#mlist');
  if(!matches.length){L.innerHTML='<div style="color:#778">まだ記録がありません</div>';return}
- L.innerHTML=matches.slice().reverse().map(m=>`<div class="mrow"><div class="nm"><b>${esc(m.team)}</b> vs ${esc(m.opp||'-')}<div>${esc(m.date)} ／ 記録 ${m.events.length}件</div><button class="sm" data-h="rec" data-id="${m.id}" style="margin-top:5px;padding:7px 10px;font-size:14px">記録者：${esc(m.rec||'未入力')} ✎</button></div>
+ L.innerHTML=matches.slice().reverse().map(m=>`<div class="mrow"><div class="nm"><div class="who" style="color:inherit">${chipT(m)}<span class="vs">vs ${esc(m.opp||'-')}</span></div><div style="margin-top:5px">${esc(m.date)} ／ 記録 ${m.events.length}件</div><button class="chip r" data-h="rec" data-id="${m.id}"><small>記録者</small><span>${esc(m.rec||'未入力')}</span> ✎</button></div>
   <button class="sm" data-h="open" data-id="${m.id}">続きを記録</button>
   <button class="sm" data-h="rep" data-id="${m.id}">レポート</button>
   <button class="sm" data-h="json" data-id="${m.id}">データ書出</button>
@@ -301,7 +322,7 @@ function renderHome(){
 $('#btnNew').onclick=()=>{
  const rec=$('#fRec').value.trim(),team=$('#fTeam').value.trim();
  if(!rec){toast('記録する人の名前を入力してください');$('#fRec').focus();return}
- if(!team){toast('チーム名を入力してください');return}
+ if(!team){toast('スカウティングするチームを入力してください');$('#fTeam').focus();return}
  const roster=parseRoster($('#fRoster').value);
  if(!roster.length){toast('背番号を入力してください');return}
  const m={id:Date.now(),rec,team,opp:$('#fOpp').value.trim(),date:$('#fDate').value.trim(),roster,events:[]};
@@ -328,8 +349,9 @@ async function download(blob,name){
 /* ---------- 記録画面 ---------- */
 function openMatch(id){
  cur=matches.find(m=>m.id===id);
+ if(cur.courseOn===undefined)cur.courseOn=true;   /* シュートコースははじめからオン。オフにした試合はオフのまま */
  ui={mode:'A',type:'set',fA:cur.fA||'6:0',fD:cur.fD||'6:0',slot:null,edit:false,res:null,loc:null,num:null,last:null};
- $('#sTitle').textContent=`${cur.team} vs ${cur.opp||'-'}`;
+ $('#sTitle').innerHTML=whoHtml(cur);
  show('scout');renderScout();
 }
 function needLoc(){return ui.mode==='A'?(ui.res!=='susp'&&ui.type!=='7m'):ui.type!=='7m'}
@@ -1131,7 +1153,7 @@ function renderRep(toTrend){
 let repHome=false;
 function openReport(home){
  if(!cur.events.length){toast('記録がまだありません');return}
- repHome=home===true;$('#rBack').textContent=repHome?'← 一覧に戻る':'← 記録に戻る';
+ repHome=home===true;$('#rTitle').innerHTML=whoHtml(cur);$('#rBack').textContent=repHome?'← 一覧に戻る':'← 記録に戻る';
  show('report');repSel='team';repTrend=false;renderRep();
 }
 $('#rSel').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;repSel=b.dataset.p;renderRep()};
